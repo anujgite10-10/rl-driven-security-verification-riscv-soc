@@ -92,10 +92,17 @@ module security_monitor
   assign alert_pmp = pmp_deny && (current_priv != PRIV_M);
 
   // Privilege escalation: U→M without trap (should not happen)
+  // FIX (SecVeriRL study): prev_priv is a registered copy of the privilege
+  // mode, so the trap that legitimately caused a U->M change was taken one
+  // cycle earlier. Qualify with the registered trap flag; the original used
+  // the same-cycle trap_taken and flagged every legitimate trap from U mode.
+  logic trap_q;
+  always_ff @(posedge clk or negedge rst_n)
+    if (!rst_n) trap_q <= 1'b0; else trap_q <= trap_taken;
   assign alert_priv = priv_changed &&
                       (prev_priv == PRIV_U) &&
                       (current_priv == PRIV_M) &&
-                      !trap_taken && !is_mret;
+                      !trap_q;
 
   // Unauthorized CSR access
   assign alert_csr = csr_denied;

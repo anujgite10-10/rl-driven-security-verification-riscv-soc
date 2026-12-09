@@ -43,6 +43,7 @@ module rv32i_core
   output pmp_cfg_t          pmp_cfg   [PMP_REGIONS],
   output logic [XLEN-1:0]  pmp_addr  [PMP_REGIONS],
   output logic              is_mret,
+  output logic              illegal_o,      // decoded illegal instruction (for the monitor)
   output logic              is_ecall,
   output logic              is_csr,
   output logic [11:0]       csr_addr,
@@ -237,6 +238,7 @@ module rv32i_core
 
   // Expose security signals to monitor
   assign is_mret  = dec_is_mret && (state == ST_EXECUTE);
+  assign illegal_o = dec_illegal && (state == ST_DECODE);
   assign is_ecall = dec_is_ecall && (state == ST_EXECUTE);
   assign is_csr   = dec_is_csr && (state == ST_EXECUTE);
   assign csr_addr = dec_csr_addr;

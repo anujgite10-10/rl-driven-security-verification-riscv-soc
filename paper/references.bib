@@ -1,0 +1,413 @@
+% references.bib -- every DOI below was resolved and its title/authors/year
+% checked against the registry record (Crossref or arXiv) in December 2026.
+% Entries without a DOI (USENIX Security papers, software, specifications)
+% were checked against the publisher or project page.
+
+% ---------------------------------------------------------------- motivation
+@inproceedings{kocher2019spectre,
+  author    = {Kocher, Paul and Horn, Jann and Fogh, Anders and Genkin, Daniel and Gruss, Daniel and Haas, Werner and Hamburg, Mike and Lipp, Moritz and Mangard, Stefan and Prescher, Thomas and Schwarz, Michael and Yarom, Yuval},
+  title     = {Spectre Attacks: Exploiting Speculative Execution},
+  booktitle = {2019 IEEE Symposium on Security and Privacy (SP)},
+  pages     = {1--19},
+  year      = {2019},
+  doi       = {10.1109/SP.2019.00002}
+}
+
+@inproceedings{lipp2018meltdown,
+  author    = {Lipp, Moritz and Schwarz, Michael and Gruss, Daniel and Prescher, Thomas and Haas, Werner and Fogh, Anders and Horn, Jann and Mangard, Stefan and Kocher, Paul and Genkin, Daniel and others},
+  title     = {Meltdown: Reading Kernel Memory from User Space},
+  booktitle = {27th USENIX Security Symposium},
+  pages     = {973--990},
+  year      = {2018}
+}
+
+@inproceedings{dessouky2019hardfails,
+  author    = {Dessouky, Ghada and Gens, David and Haney, Patrick and Persyn, Garrett and Kanuparthi, Arun and Khattri, Hareesh and Fung, Jason M. and Sadeghi, Ahmad-Reza and Rajendran, Jeyavijayan},
+  title     = {{HardFails}: Insights into Software-Exploitable Hardware Bugs},
+  booktitle = {28th USENIX Security Symposium},
+  pages     = {213--230},
+  year      = {2019}
+}
+
+@misc{foster2026wilson,
+  author       = {Foster, Harry},
+  title        = {Are We Looking Beyond the Numbers in the 2026 Functional Verification Study?},
+  howpublished = {Siemens EDA, Verification Horizons},
+  year         = {2026},
+  note         = {Published 28 October 2026. \url{https://blogs.sw.siemens.com/verificationhorizons/2026/10/28/are-we-looking-beyond-the-numbers-in-the-2026-functional-verification-study/}}
+}
+
+@techreport{riscvpriv2021,
+  author      = {Waterman, Andrew and Asanovi{\'c}, Krste and Hauser, John},
+  title       = {The {RISC-V} Instruction Set Manual, Volume {II}: Privileged Architecture, Document Version 20211203},
+  institution = {RISC-V International},
+  type        = {Specification},
+  year        = {2021}
+}
+
+@book{bergeron2003writing,
+  author    = {Bergeron, Janick},
+  title     = {Writing Testbenches: Functional Verification of {HDL} Models},
+  edition   = {2nd},
+  publisher = {Springer},
+  address   = {Boston, MA},
+  year      = {2003},
+  doi       = {10.1007/978-1-4615-0302-6}
+}
+
+% ------------------------------------------------- coverage-directed generation
+@inproceedings{fine2003cdg,
+  author    = {Fine, Shai and Ziv, Avi},
+  title     = {Coverage Directed Test Generation for Functional Verification Using {Bayesian} Networks},
+  booktitle = {Proceedings of the 40th Design Automation Conference (DAC)},
+  pages     = {286--291},
+  year      = {2003},
+  doi       = {10.1109/DAC.2003.1219010}
+}
+
+@misc{hughes2019optimizing,
+  author        = {Hughes, William and Srinivasan, Sandeep and Suvarna, Rohit and Kulkarni, Maithilee},
+  title         = {Optimizing Design Verification using Machine Learning: Doing Better than Random},
+  year          = {2019},
+  eprint        = {1909.13168},
+  archivePrefix = {arXiv},
+  doi           = {10.48550/arXiv.1909.13168}
+}
+
+% ---------------------------------------------------------- processor fuzzing
+@inproceedings{laeufer2018rfuzz,
+  author    = {Laeufer, Kevin and Koenig, Jack and Kim, Donggyu and Bachrach, Jonathan and Sen, Koushik},
+  title     = {{RFUZZ}: Coverage-Directed Fuzz Testing of {RTL} on {FPGAs}},
+  booktitle = {Proceedings of the International Conference on Computer-Aided Design (ICCAD)},
+  pages     = {1--8},
+  year      = {2018},
+  doi       = {10.1145/3240765.3240842}
+}
+
+@inproceedings{hur2021difuzzrtl,
+  author    = {Hur, Jaewon and Song, Suhwan and Kwon, Dongup and Baek, Eunjin and Kim, Jangwoo and Lee, Byoungyoung},
+  title     = {{DifuzzRTL}: Differential Fuzz Testing to Find {CPU} Bugs},
+  booktitle = {2021 IEEE Symposium on Security and Privacy (SP)},
+  pages     = {1286--1303},
+  year      = {2021},
+  doi       = {10.1109/SP40001.2021.00103}
+}
+
+@inproceedings{canakci2021directfuzz,
+  author    = {Canakci, Sadullah and Delshadtehrani, Leila and Eris, Furkan and Taylor, Michael Bedford and Egele, Manuel and Joshi, Ajay},
+  title     = {{DirectFuzz}: Automated Test Generation for {RTL} Designs using Directed Graybox Fuzzing},
+  booktitle = {2021 58th ACM/IEEE Design Automation Conference (DAC)},
+  pages     = {529--534},
+  year      = {2021},
+  doi       = {10.1109/DAC18074.2021.9586289}
+}
+
+@inproceedings{kande2022thehuzz,
+  author    = {Kande, Rahul and Crump, Addison and Persyn, Garrett and Jauernig, Patrick and Sadeghi, Ahmad-Reza and Tyagi, Aakash and Rajendran, Jeyavijayan},
+  title     = {{TheHuzz}: Instruction Fuzzing of Processors Using Golden-Reference Models for Finding Software-Exploitable Vulnerabilities},
+  booktitle = {31st USENIX Security Symposium},
+  pages     = {3219--3236},
+  year      = {2022}
+}
+
+@inproceedings{canakci2023processorfuzz,
+  author    = {Canakci, Sadullah and Rajapaksha, Chathura and Delshadtehrani, Leila and Nataraja, Anoop and Taylor, Michael Bedford and Egele, Manuel and Joshi, Ajay},
+  title     = {{ProcessorFuzz}: Processor Fuzzing with Control and Status Registers Guidance},
+  booktitle = {2023 IEEE International Symposium on Hardware Oriented Security and Trust (HOST)},
+  pages     = {1--12},
+  year      = {2023},
+  doi       = {10.1109/HOST55118.2023.10133714}
+}
+
+@inproceedings{chen2023hypfuzz,
+  author    = {Chen, Chen and Kande, Rahul and Nguyen, Nathan and Andersen, Flemming and Tyagi, Aakash and Sadeghi, Ahmad-Reza and Rajendran, Jeyavijayan},
+  title     = {{HyPFuzz}: Formal-Assisted Processor Fuzzing},
+  booktitle = {32nd USENIX Security Symposium},
+  pages     = {1361--1378},
+  year      = {2023},
+  note      = {arXiv:2304.02485},
+  doi       = {10.48550/arXiv.2304.02485}
+}
+
+@inproceedings{gohil2024mabfuzz,
+  author    = {Gohil, Vasudev and Kande, Rahul and Chen, Chen and Sadeghi, Ahmad-Reza and Rajendran, Jeyavijayan},
+  title     = {{MABFuzz}: Multi-Armed Bandit Algorithms for Fuzzing Processors},
+  booktitle = {2024 Design, Automation \& Test in Europe Conference \& Exhibition (DATE)},
+  pages     = {1--6},
+  year      = {2024},
+  doi       = {10.23919/DATE58400.2024.10546726}
+}
+
+@inproceedings{rostami2024chatfuzz,
+  author    = {Rostami, Mohamadreza and Chilese, Marco and Zeitouni, Shaza and Kande, Rahul and Rajendran, Jeyavijayan and Sadeghi, Ahmad-Reza},
+  title     = {Beyond Random Inputs: A Novel {ML}-Based Hardware Fuzzing},
+  booktitle = {2024 Design, Automation \& Test in Europe Conference \& Exhibition (DATE)},
+  pages     = {1--6},
+  year      = {2024},
+  doi       = {10.23919/DATE58400.2024.10546625}
+}
+
+@inproceedings{wu2025hfl,
+  author    = {Wu, Lichao and Rostami, Mohamadreza and Li, Huimin and Sadeghi, Ahmad-Reza},
+  title     = {{HFL}: Hardware Fuzzing Loop with Reinforcement Learning},
+  booktitle = {2025 Design, Automation \& Test in Europe Conference (DATE)},
+  pages     = {1--7},
+  year      = {2025},
+  doi       = {10.23919/DATE64628.2025.10993080}
+}
+
+@inproceedings{wu2025genhuzz,
+  author    = {Wu, Lichao and Rostami, Mohamadreza and Li, Huimin and Rajendran, Jeyavijayan and Sadeghi, Ahmad-Reza},
+  title     = {{GenHuzz}: An Efficient Generative Hardware Fuzzer},
+  booktitle = {34th USENIX Security Symposium},
+  pages     = {1787--1805},
+  year      = {2025}
+}
+
+@inproceedings{gotz2025rlfuzz,
+  author    = {G{\"o}tz, Raphael and Sendner, Christoph and Ruck, Nico and Rostami, Mohamadreza and Dmitrienko, Alexandra and Sadeghi, Ahmad-Reza},
+  title     = {{RLFuzz}: Accelerating Hardware Fuzzing with Deep Reinforcement Learning},
+  booktitle = {2025 IEEE International Symposium on Hardware Oriented Security and Trust (HOST)},
+  pages     = {358--369},
+  year      = {2025},
+  doi       = {10.1109/HOST64725.2025.11050051}
+}
+
+@inproceedings{chen2026refuzz,
+  author    = {Chen, Chen and Xu, Zaiyan and Rostami, Mohamadreza and Liu, David and Kalathil, Dileep and Sadeghi, Ahmad-Reza and Rajendran, Jeyavijayan},
+  title     = {{ReFuzz}: Reusing Tests for Processor Fuzzing with Contextual Bandits},
+  booktitle = {Network and Distributed System Security Symposium (NDSS)},
+  year      = {2026},
+  doi       = {10.14722/ndss.2026.240118}
+}
+
+@misc{wang2026hifuzz,
+  author        = {Wang, Ya and Fan, Hanwei and Liu, Zhenguo and Zhou, Xiaofeng and Lyu, Yangdi and Xu, Jiang and Zhang, Wei},
+  title         = {{HiFuzz}: Hierarchical Reinforcement Learning for Semantic-Aware and Adaptive {CPU} Fuzzing},
+  year          = {2026},
+  eprint        = {2607.06619},
+  archivePrefix = {arXiv},
+  note          = {Accepted to the 2026 IEEE International Test Conference (ITC)},
+  doi           = {10.48550/arXiv.2607.06619}
+}
+
+@misc{murali2026arcus,
+  author        = {Murali, Alenkruth Krishnan and Saravanan, Raghul and {P D}, Sai Manoj and Venkat, Ashish},
+  title         = {{SoK}: {ARCUS}: On the Efficiency and Efficacy of Hardware Fuzzing},
+  year          = {2026},
+  eprint        = {2608.23933},
+  archivePrefix = {arXiv},
+  doi           = {10.48550/arXiv.2608.23933}
+}
+
+@misc{abarajithan2026sok,
+  author        = {Abarajithan, G. and Ma, Zhenghua and Tirelli, Cristian and Meza, Andres and Restuccia, Francesco and Sturton, Cynthia and Kastner, Ryan},
+  title         = {{SoK}: You Find What You Seek: Rethinking Oracles, Guidance, and Input Generation in Hardware Fuzzing},
+  year          = {2026},
+  eprint        = {2609.27300},
+  archivePrefix = {arXiv},
+  doi           = {10.48550/arXiv.2609.27300}
+}
+
+% ------------------------------------------------------- LLMs for hardware
+@article{ahmad2024fixes,
+  author  = {Ahmad, Baleegh and Thakur, Shailja and Tan, Benjamin and Karri, Ramesh and Pearce, Hammond},
+  title   = {On Hardware Security Bug Code Fixes by Prompting Large Language Models},
+  journal = {IEEE Transactions on Information Forensics and Security},
+  volume  = {19},
+  pages   = {4043--4057},
+  year    = {2024},
+  doi     = {10.1109/TIFS.2024.3374558}
+}
+
+@inproceedings{blocklove2023chipchat,
+  author    = {Blocklove, Jason and Garg, Siddharth and Karri, Ramesh and Pearce, Hammond},
+  title     = {{Chip-Chat}: Challenges and Opportunities in Conversational Hardware Design},
+  booktitle = {2023 ACM/IEEE 5th Workshop on Machine Learning for CAD (MLCAD)},
+  pages     = {1--6},
+  year      = {2023},
+  doi       = {10.1109/MLCAD58807.2023.10299874}
+}
+
+@misc{islam2024aivril,
+  author        = {Islam, Mubashir ul and Sami, Humza and Gaillardon, Pierre-Emmanuel and Tenace, Valerio},
+  title         = {{AIvril}: {AI}-Driven {RTL} Generation With Verification In-The-Loop},
+  year          = {2024},
+  eprint        = {2409.11411},
+  archivePrefix = {arXiv},
+  doi           = {10.48550/arXiv.2409.11411}
+}
+
+@inproceedings{zhang2025llm4dv,
+  author    = {Zhang, Zixi and Szekely, Balint and Gimenes, Pedro and Chadwick, Greg and McNally, Hugo and Cheng, Jianyi and Mullins, Robert and Zhao, Yiren},
+  title     = {{LLM4DV}: Using Large Language Models for Hardware Test Stimuli Generation},
+  booktitle = {2025 IEEE 33rd Annual International Symposium on Field-Programmable Custom Computing Machines (FCCM)},
+  pages     = {133--137},
+  year      = {2025},
+  doi       = {10.1109/FCCM62733.2025.00048}
+}
+
+@misc{abdelatty2026covr,
+  author        = {Abdelatty, Manar and Nouh, Maryam and Reda, Sherief},
+  title         = {{CovR}: Coverage-Aware Hardware Verification via Reasoning-Guided Reinforcement Learning},
+  year          = {2026},
+  eprint        = {2609.19189},
+  archivePrefix = {arXiv},
+  doi           = {10.48550/arXiv.2609.19189}
+}
+
+@article{saha2024llmsoc,
+  author  = {Saha, Dipayan and Tarek, Shams and Yahyaei, Katayoon and Saha, Sujan Kumar and Zhou, Jingbo and Tehranipoor, Mark and Farahmandi, Farimah},
+  title   = {{LLM} for {SoC} Security: A Paradigm Shift},
+  journal = {IEEE Access},
+  volume  = {12},
+  pages   = {155498--155521},
+  year    = {2024},
+  doi     = {10.1109/ACCESS.2024.3427369}
+}
+
+@inproceedings{tarek2025socurellm,
+  author    = {Tarek, Shams and Saha, Dipayan and Saha, Sujan Kumar and Tehranipoor, Mark and Farahmandi, Farimah},
+  title     = {{SoCureLLM}: An {LLM}-Driven Approach for Large-Scale System-on-Chip Security Verification and Policy Generation},
+  booktitle = {2025 IEEE International Symposium on Hardware Oriented Security and Trust (HOST)},
+  pages     = {335--345},
+  year      = {2025},
+  doi       = {10.1109/HOST64725.2025.11050068}
+}
+
+@misc{gemini2024gemini15,
+  author        = {{Gemini Team}},
+  title         = {Gemini 1.5: Unlocking Multimodal Understanding across Millions of Tokens of Context},
+  year          = {2024},
+  eprint        = {2403.05530},
+  archivePrefix = {arXiv},
+  doi           = {10.48550/arXiv.2403.05530}
+}
+
+% ------------------------------------------------------- formal verification
+@misc{cheang2019pmp,
+  author        = {Cheang, Kevin and Rasmussen, Cameron and Lee, Dayeol and Kohlbrenner, David W. and Asanovi{\'c}, Krste and Seshia, Sanjit A.},
+  title         = {Verifying {RISC-V} Physical Memory Protection},
+  year          = {2022},
+  eprint        = {2211.02179},
+  archivePrefix = {arXiv},
+  note          = {Presented at the SECRISC-V 2019 Workshop},
+  doi           = {10.48550/arXiv.2211.02179}
+}
+
+@misc{riscvformal,
+  author       = {Wolf, Claire and {YosysHQ}},
+  title        = {{riscv-formal}: {RISC-V} Formal Verification Framework and {RISC-V} Formal Interface ({RVFI})},
+  howpublished = {\url{https://github.com/YosysHQ/riscv-formal}},
+  year         = {2025}
+}
+
+@misc{symbiyosys,
+  author       = {{YosysHQ}},
+  title        = {{SymbiYosys} (sby): Front-end for Yosys-based Formal Verification Flows},
+  howpublished = {\url{https://github.com/YosysHQ/sby}},
+  year         = {2025}
+}
+
+% ------------------------------------------------------- tools and RL
+@misc{schulman2017ppo,
+  author        = {Schulman, John and Wolski, Filip and Dhariwal, Prafulla and Radford, Alec and Klimov, Oleg},
+  title         = {Proximal Policy Optimization Algorithms},
+  year          = {2017},
+  eprint        = {1707.06347},
+  archivePrefix = {arXiv},
+  doi           = {10.48550/arXiv.1707.06347}
+}
+
+@article{raffin2021sb3,
+  author  = {Raffin, Antonin and Hill, Ashley and Gleave, Adam and Kanervisto, Anssi and Ernestus, Maximilian and Dormann, Noah},
+  title   = {{Stable-Baselines3}: Reliable Reinforcement Learning Implementations},
+  journal = {Journal of Machine Learning Research},
+  volume  = {22},
+  number  = {268},
+  pages   = {1--8},
+  year    = {2021}
+}
+
+@misc{towers2024gymnasium,
+  author        = {Towers, Mark and Kwiatkowski, Ariel and Terry, Jordan and Balis, John U. and De Cola, Gianluca and Deleu, Tristan and others},
+  title         = {Gymnasium: A Standard Interface for Reinforcement Learning Environments},
+  year          = {2024},
+  eprint        = {2407.17032},
+  archivePrefix = {arXiv},
+  note          = {Accepted at the NeurIPS 2025 Datasets and Benchmarks Track},
+  doi           = {10.48550/arXiv.2407.17032}
+}
+
+@misc{verilator,
+  author       = {Snyder, Wilson and others},
+  title        = {Verilator: Open-Source {SystemVerilog} Simulator},
+  howpublished = {\url{https://www.veripool.org/verilator/}},
+  year         = {2025}
+}
+
+@misc{cocotb,
+  author       = {{cocotb contributors}},
+  title        = {cocotb: Coroutine-Based Cosimulation Testbench Environment for Verifying {VHDL} and {SystemVerilog} {RTL} using {Python}},
+  howpublished = {\url{https://www.cocotb.org}},
+  year         = {2024}
+}
+
+@misc{riscvdv,
+  author       = {{CHIPS Alliance}},
+  title        = {{riscv-dv}: Random Instruction Generator for {RISC-V} Processor Verification},
+  howpublished = {\url{https://github.com/chipsalliance/riscv-dv}},
+  year         = {2025}
+}
+
+@misc{spike,
+  author       = {{RISC-V International}},
+  title        = {Spike: {RISC-V} {ISA} Simulator},
+  howpublished = {\url{https://github.com/riscv-software-src/riscv-isa-sim}},
+  year         = {2025}
+}
+
+@inproceedings{ajayi2019openroad,
+  author    = {Ajayi, Tutu and Chhabria, Vidya A. and Foga{\c{c}}a, Mateus and Hashemi, Soheil and Hosny, Abdelrahman and Kahng, Andrew B. and Kim, Minsoo and Lee, Jeongsup and Mallappa, Uday and Neseem, Marina and others},
+  title     = {Toward an Open-Source Digital Flow: First Learnings from the {OpenROAD} Project},
+  booktitle = {Proceedings of the 56th Annual Design Automation Conference (DAC)},
+  pages     = {1--4},
+  year      = {2019},
+  doi       = {10.1145/3316781.3326334}
+}
+
+@misc{orfs,
+  author       = {{The OpenROAD Project}},
+  title        = {{OpenROAD-flow-scripts}},
+  howpublished = {\url{https://github.com/The-OpenROAD-Project/OpenROAD-flow-scripts}},
+  year         = {2025}
+}
+
+@misc{sky130pdk,
+  author       = {{SkyWater Technology and Google}},
+  title        = {{SkyWater SKY130} Open Source Process Design Kit},
+  howpublished = {\url{https://github.com/google/skywater-pdk}},
+  year         = {2023}
+}
+
+@article{jia2011mutation,
+  author  = {Jia, Yue and Harman, Mark},
+  title   = {An Analysis and Survey of the Development of Mutation Testing},
+  journal = {IEEE Transactions on Software Engineering},
+  volume  = {37},
+  number  = {5},
+  pages   = {649--678},
+  year    = {2011},
+  doi     = {10.1109/TSE.2010.62}
+}
+
+@article{auer2002ucb,
+  author  = {Auer, Peter and Cesa-Bianchi, Nicol{\`o} and Fischer, Paul},
+  title   = {Finite-time Analysis of the Multiarmed Bandit Problem},
+  journal = {Machine Learning},
+  volume  = {47},
+  number  = {2--3},
+  pages   = {235--256},
+  year    = {2002},
+  doi     = {10.1023/A:1013689704352}
+}

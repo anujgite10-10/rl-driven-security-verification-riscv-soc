@@ -108,6 +108,7 @@ module secverirl_soc_top
 
   // Signals from core for security monitor
   logic        core_is_mret;
+  logic        core_illegal;
   logic        core_is_ecall;
   logic        core_is_csr;
   logic [11:0] core_csr_addr;
@@ -150,6 +151,7 @@ module secverirl_soc_top
     .rvfi_rd_data (rvfi_rd_data),
     .rvfi_trap    (rvfi_trap),
     .is_mret      (core_is_mret),
+    .illegal_o    (core_illegal),
     .is_ecall     (core_is_ecall),
     .is_csr       (core_is_csr),
     .csr_addr     (core_csr_addr),
@@ -166,7 +168,7 @@ module secverirl_soc_top
     .pmp_cfg        (pmp_cfg),
     .pmp_addr       (pmp_addr),
     .access_addr    (imem_addr),
-    .access_read    (1'b1),
+    .access_read    (1'b0),   // fetch needs X only (priv. spec 3.7.1); was 1'b1
     .access_write   (1'b0),
     .access_exec    (1'b1),
     .pmp_allow      (pmp_imem_allow),
@@ -324,7 +326,7 @@ module secverirl_soc_top
     .access_read     (dmem_req & ~dmem_we),
     .access_write    (dmem_req & dmem_we),
     .access_exec     (imem_req),
-    .illegal_insn    (rvfi_trap),
+    .illegal_insn    (core_illegal),   // FIX: was rvfi_trap (any trap counted as illegal insn)
     .is_ecall        (core_is_ecall),
     .is_mret         (core_is_mret),
     .trap_taken      (rvfi_trap),

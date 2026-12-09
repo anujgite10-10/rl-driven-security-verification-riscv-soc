@@ -1,0 +1,347 @@
+{
+ "ecall_in_U": {
+  "u_to_m_cycle": 109,
+  "window": [
+   {
+    "cyc": 105,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 106,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 107,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 1
+   },
+   {
+    "cyc": 108,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 1,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 2
+   },
+   {
+    "cyc": 109,
+    "priv": 3,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 110,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 111,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 1
+   },
+   {
+    "cyc": 112,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 2
+   },
+   {
+    "cyc": 113,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 4
+   },
+   {
+    "cyc": 114,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   }
+  ]
+ },
+ "illegal_in_U": {
+  "u_to_m_cycle": 103,
+  "window": [
+   {
+    "cyc": 99,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 4
+   },
+   {
+    "cyc": 100,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 101,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 102,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 1,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 1,
+    "code": 4,
+    "state": 1
+   },
+   {
+    "cyc": 103,
+    "priv": 3,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 104,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 105,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 1
+   },
+   {
+    "cyc": 106,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 2
+   },
+   {
+    "cyc": 107,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 4
+   },
+   {
+    "cyc": 108,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   }
+  ]
+ },
+ "mret_in_U": {
+  "u_to_m_cycle": 103,
+  "window": [
+   {
+    "cyc": 99,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 4
+   },
+   {
+    "cyc": 100,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 101,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 102,
+    "priv": 0,
+    "prev_priv": 0,
+    "trap": 1,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 1,
+    "code": 4,
+    "state": 1
+   },
+   {
+    "cyc": 103,
+    "priv": 3,
+    "prev_priv": 0,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 104,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   },
+   {
+    "cyc": 105,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 1
+   },
+   {
+    "cyc": 106,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 2
+   },
+   {
+    "cyc": 107,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 4
+   },
+   {
+    "cyc": 108,
+    "priv": 3,
+    "prev_priv": 3,
+    "trap": 0,
+    "mret": 0,
+    "is_mret": 0,
+    "alert": 0,
+    "code": 0,
+    "state": 0
+   }
+  ]
+ }
+}

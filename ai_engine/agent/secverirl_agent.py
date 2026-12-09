@@ -310,7 +310,8 @@ class VerificationEnv(gym.Env):
         # Security bins (14-19)
         sec_gain = np.sum(delta_positive[14:20]) / 6.0
         # PMP bins
-        pmp_gain = float(delta_positive[20])
+        # FIX (SecVeriRL study): was float(delta_positive[20]), i.e. one of seven PMP bins
+        pmp_gain = np.sum(delta_positive[20:27]) / 7.0
 
         reward = (self.w_func * func_gain +
                   self.w_sec * sec_gain +

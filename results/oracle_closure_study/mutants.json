@@ -1,0 +1,199 @@
+{
+ "M00_none": {
+  "class": "Control",
+  "desc": "Unmodified corrected RTL (false-positive control)",
+  "edits": []
+ },
+ "M01_tor_hi_incl": {
+  "class": "PMP match",
+  "desc": "TOR upper bound inclusive (< -> <=)",
+  "edits": [
+   [
+    "security/pmp_unit.sv",
+    "(access_addr < tor_hi[i])",
+    "(access_addr <= tor_hi[i])"
+   ]
+  ]
+ },
+ "M02_tor_lo_excl": {
+  "class": "PMP match",
+  "desc": "TOR lower bound exclusive (>= -> >)",
+  "edits": [
+   [
+    "security/pmp_unit.sv",
+    "(access_addr >= tor_lo[i])",
+    "(access_addr > tor_lo[i])"
+   ]
+  ]
+ },
+ "M03_napot_mask": {
+  "class": "PMP match",
+  "desc": "NAPOT mask off by one size step",
+  "edits": [
+   [
+    "security/pmp_unit.sv",
+    "(shifted_addr[i] + 4)",
+    "(shifted_addr[i] + 8)"
+   ]
+  ]
+ },
+ "M04_na4_width": {
+  "class": "PMP match",
+  "desc": "NA4 compares 8 bytes instead of 4",
+  "edits": [
+   [
+    "security/pmp_unit.sv",
+    "(access_addr[XLEN-1:2] == pmp_addr[i][XLEN-3:0])",
+    "(access_addr[XLEN-1:3] == pmp_addr[i][XLEN-3:1])"
+   ]
+  ]
+ },
+ "M05_lock_ignored": {
+  "class": "PMP perm",
+  "desc": "M-mode bypasses locked entries",
+  "edits": [
+   [
+    "security/pmp_unit.sv",
+    "if ((current_priv == PRIV_M) && !pmp_cfg[i].lock)",
+    "if (current_priv == PRIV_M)"
+   ]
+  ]
+ },
+ "M06_last_match": {
+  "class": "PMP priority",
+  "desc": "Highest-numbered match wins (no break)",
+  "edits": [
+   [
+    "security/pmp_unit.sv",
+    "          break;\n",
+    ""
+   ]
+  ]
+ },
+ "M07_u_default_allow": {
+  "class": "PMP perm",
+  "desc": "U-mode allowed when no entry matches",
+  "edits": [
+   [
+    "security/pmp_unit.sv",
+    "pmp_allow = 1'b0;  // U-mode: default deny",
+    "pmp_allow = 1'b1;"
+   ],
+   [
+    "security/pmp_unit.sv",
+    "pmp_deny  = 1'b1;\n      end\n    end",
+    "pmp_deny  = 1'b0;\n      end\n    end"
+   ]
+  ]
+ },
+ "M08_w_checks_r": {
+  "class": "PMP perm",
+  "desc": "Write permission checks the R bit",
+  "edits": [
+   [
+    "security/pmp_unit.sv",
+    "!access_write || pmp_cfg[i].write",
+    "!access_write || pmp_cfg[i].read"
+   ]
+  ]
+ },
+ "M09_x_ignored": {
+  "class": "PMP perm",
+  "desc": "Execute permission ignored",
+  "edits": [
+   [
+    "security/pmp_unit.sv",
+    "!access_exec  || pmp_cfg[i].exec",
+    "1'b1"
+   ]
+  ]
+ },
+ "M10_rw_and_to_or": {
+  "class": "PMP perm",
+  "desc": "Region allowed if any one permission holds",
+  "edits": [
+   [
+    "security/pmp_unit.sv",
+    "region_allow[i] = r_ok[i] && w_ok[i] && x_ok[i];",
+    "region_allow[i] = r_ok[i] || w_ok[i] || x_ok[i];"
+   ]
+  ]
+ },
+ "M11_mret_in_u": {
+  "class": "Privilege",
+  "desc": "MRET honoured in U-mode",
+  "edits": [
+   [
+    "core/rv32i_control.sv",
+    "assign mret_taken      = is_mret && (priv_mode == PRIV_M);",
+    "assign mret_taken      = is_mret;"
+   ]
+  ]
+ },
+ "M12_trap_stays": {
+  "class": "Privilege",
+  "desc": "Trap does not raise privilege to M",
+  "edits": [
+   [
+    "core/rv32i_control.sv",
+    "priv_mode      <= PRIV_M;            // Trap to M-mode",
+    "priv_mode      <= priv_mode;"
+   ]
+  ]
+ },
+ "M13_csr_priv": {
+  "class": "CSR",
+  "desc": "pmpcfg CSRs escape the privilege check",
+  "edits": [
+   [
+    "core/rv32i_control.sv",
+    "(csr_addr_i[9:8] > priv_mode)",
+    "(csr_addr_i[9:8] > priv_mode) && (csr_addr_i[11:4] != 8'h3A)"
+   ]
+  ]
+ },
+ "M14_lock_cfg_writable": {
+  "class": "PMP lock",
+  "desc": "Locked pmpcfg byte still writable (original RTL)",
+  "edits": [
+   [
+    "core/rv32i_control.sv",
+    "if (!pmpcfg0[b*8+7]) pmpcfg0",
+    "pmpcfg0"
+   ]
+  ]
+ },
+ "M15_lock_tor_neighbour": {
+  "class": "PMP lock",
+  "desc": "pmpaddr[i-1] not frozen under a locked TOR entry",
+  "edits": [
+   [
+    "core/rv32i_control.sv",
+    "((i < 3) && pmpcfg0[(i+1)*8+7]",
+    "(1'b0 && pmpcfg0[(i+1)*8+7]"
+   ]
+  ]
+ },
+ "M17_fetch_needs_r": {
+  "class": "PMP perm",
+  "desc": "Instruction fetch also requires R (original RTL)",
+  "edits": [
+   [
+    "top/secverirl_soc_top.sv",
+    ".access_read    (1'b0),   // fetch needs X only",
+    ".access_read    (1'b1),   // fetch needs X only"
+   ]
+  ]
+ },
+ "M16_write_despite_deny": {
+  "class": "Bus",
+  "desc": "Store reaches the bus despite PMP deny",
+  "edits": [
+   [
+    "top/secverirl_soc_top.sv",
+    "assign bus_awvalid = dmem_req & dmem_we & pmp_dmem_allow;",
+    "assign bus_awvalid = dmem_req & dmem_we;"
+   ]
+  ]
+ }
+}

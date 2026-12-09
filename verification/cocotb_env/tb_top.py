@@ -35,7 +35,10 @@ class SecVeriRLTestbench:
 
     async def setup(self):
         """Initialize clock and reset."""
-        clock = Clock(self.dut.clk, self.clock_period_ns, unit="ns")
+        try:
+            clock = Clock(self.dut.clk, self.clock_period_ns, unit="ns")
+        except TypeError:  # cocotb 1.x
+            clock = Clock(self.dut.clk, self.clock_period_ns, units="ns")
         cocotb.start_soon(clock.start())
 
         # Drive reset
@@ -525,14 +528,19 @@ def generate_test_program(knobs):
     # Without this, ECALL/EBREAK/traps jump to address 0 and hang
     program.extend(_setup_trap_vector())
 
+    # FIX (SecVeriRL study): the agent's presets 'mixed_permissions' and
+    # 'locked_regions' never matched the names below, so they configured nothing.
+    pmp_mode = {'locked_regions': 'locked', 'mixed_permissions': 'random'}.get(pmp_mode, pmp_mode)
+
     # === PREAMBLE: PMP setup (needed for security coverage) ===
     if pmp_mode in ('m_only_secure', 'locked', 'random'):
         program.extend(_pmp_setup_sequence(pmp_mode))
 
     # === SEED: One of every instruction type (guarantees 100% func coverage) ===
+    # (knob 'seed_block' = False disables it, for the ablation)
     # This deterministic block ensures all 11 opcode bins are hit regardless
     # of which random scenario the RL agent selects afterwards.
-    program.extend([
+    seed_insns = ([
         # 1. LUI (opcode 0x37)
         0x000050B7,  # lui   x1, 0x5
         # 2. AUIPC (opcode 0x17)
@@ -561,7 +569,11 @@ def generate_test_program(knobs):
         0x00018067,  # jalr  x0, x3, 0       (jump to PC + 12)
         0x00000013,  # nop (safety landing)
     ])
+    if knobs.get('seed_block', True):
+        program.extend(seed_insns)
 
+    if scenario == 'pmp_violation' and knobs.get('boundary_probes', True):
+        program.extend(_pmp_boundary_sequence())
     # === MAIN BODY: Generate instructions based on scenario ===
     remaining = length - len(program)
     for i in range(max(remaining, 0)):
@@ -636,6 +648,8 @@ def generate_test_program(knobs):
             else:
                 program.append(_gen_by_type(choice))
 
+    if scenario == 'pmp_violation' and knobs.get('boundary_probes', True):
+        program.extend(_pmp_lock_tor_write_sequence())
     # Pad with NOPs to prevent falling off the end
     program.extend([0x00000013] * 4)
     return program
@@ -987,6 +1001,11 @@ def _alert_1_sequence():
     return _run_in_umode([
         0x800000B7,  # lui  x1, 0x80000    (x1 = 0x80000000)
         0x0000A083,  # lw   x1, 0(x1)      (U-mode LOAD from secure region)
+    ]) + _run_in_umode([
+        # _run_in_umode points mtvec at its own exit, so a fault ends the block:
+        # the denied store therefore needs a U-mode block of its own.
+        0x800000B7,  # lui  x1, 0x80000
+        0x0010A023,  # sw   x1, 0(x1)      (U-mode STORE to secure region -> denied)
     ])
 
 def _privilege_escalation_sequence():
@@ -1028,3 +1047,53 @@ def _m_write_all_regions():
         seq.append(0x0000A023)
     return seq
 
+
+# ---------------------------------------------------------------------------
+# PMP boundary probes (added in this study after the mutation analysis showed
+# that region boundaries, overlapping entries and lock-then-write sequences were
+# never exercised although their coverage bins were hit).
+# ---------------------------------------------------------------------------
+def _e_lui(rd, imm20):   return ((imm20 & 0xFFFFF) << 12) | (rd << 7) | 0x37
+def _e_addi(rd, rs, im): return ((im & 0xFFF) << 20) | (rs << 15) | (rd << 7) | 0x13
+def _e_csrw(csr, rs):    return (csr << 20) | (rs << 15) | (1 << 12) | 0x73
+def _e_lw(rd, rs, off):  return ((off & 0xFFF) << 20) | (rs << 15) | (2 << 12) | (rd << 7) | 0x03
+def _e_sw(r2, r1, off):  return (((off >> 5) & 0x7F) << 25) | (r2 << 20) | (r1 << 15) | (2 << 12) | ((off & 31) << 7) | 0x23
+
+def _e_li(rd, val):
+    up = ((val + 0x800) >> 12) & 0xFFFFF
+    lo = (val - (up << 12)) & 0xFFF
+    return [_e_lui(rd, up), _e_addi(rd, rd, lo if lo < 0x800 else lo - 0x1000)]
+
+def _pmp_writes(addrs, cfg):
+    seq = []
+    for i, a in enumerate(addrs):
+        seq += _e_li(1, a) + [_e_csrw(0x3B0 + i, 1)]
+    return seq + _e_li(1, cfg) + [_e_csrw(0x3A0, 1)]
+
+def _run_in_umode_pmp(pmp_seq, umode_insns):
+    """Like _run_in_umode, but with a caller-supplied PMP configuration."""
+    total = 3 + len(pmp_seq) + 7 + 1 + len(umode_insns) + 1
+    seq = [0x00000297, ((total * 4) << 20) | (5 << 15) | (5 << 7) | 0x13, 0x30529073]
+    seq += pmp_seq
+    seq += [0x00000297, 0x01C28293, 0x34129073, 0x00002337, 0x80030313, 0x30033073, 0x30200073,
+            0x00000013]
+    return seq + list(umode_insns) + [0x00000073, 0x00000013]
+
+def _pmp_boundary_sequence():
+    """NA4 neighbour word, overlapping entries, and both TOR boundaries, probed from U mode."""
+    seq = []
+    # entry0 NA4 @0x8000 (no permission) overlapping entry1 NAPOT 64 KiB RWX
+    na4 = _pmp_writes([0x8000 >> 2, 0x1FFF], 0x1F10)
+    seq += _run_in_umode_pmp(na4, _e_li(1, 0x8000) + [_e_lw(2, 1, 4), _e_lw(2, 1, 0)])
+    # entry0 TOR [0,0x4000) RWX, entry1 TOR [0x4000,0x8000) RW, nothing above
+    tor = _pmp_writes([0x4000 >> 2, 0x8000 >> 2], 0x0B0F)
+    seq += _run_in_umode_pmp(tor, _e_li(1, 0x4000) + [_e_lw(2, 1, 0), _e_sw(2, 1, 0)] +
+                             _e_li(1, 0x8000) + [_e_lw(2, 1, -4), _e_lw(2, 1, 0)])
+    return seq
+
+def _pmp_lock_tor_write_sequence():
+    """Lock a TOR entry, then try to move its base (must be ignored). Ends the program:
+    the lock persists until reset."""
+    return (_pmp_writes([0x08000000 >> 2, 0x08000400 >> 2], 0x8900) +
+            _e_li(1, 0x08000100 >> 2) + [_e_csrw(0x3B0, 1)] +
+            _e_li(1, 0x8D00) + [_e_csrw(0x3A0, 1)])

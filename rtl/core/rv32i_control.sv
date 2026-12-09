@@ -173,6 +173,10 @@ module rv32i_control
   // -----------------------------------------------------------------------
   // CSR Read Logic
   // -----------------------------------------------------------------------
+  function automatic logic addr_locked(input int i);
+    addr_locked = pmpcfg0[i*8+7] ||
+                  ((i < 3) && pmpcfg0[(i+1)*8+7] && (pmpcfg0[(i+1)*8+3 +: 2] == 2'b01));
+  endfunction
   logic csr_read_illegal;
   assign csr_denied = csr_read_illegal;
 
@@ -280,11 +284,14 @@ module rv32i_control
           CSR_MEPC:     mepc     <= {csr_wdata[XLEN-1:2], 2'b00};
           CSR_MCAUSE:   mcause   <= csr_wdata;
           CSR_MTVAL:    mtval    <= csr_wdata;
-          CSR_PMPCFG0:  pmpcfg0  <= csr_wdata;
-          CSR_PMPADDR0: pmpaddr_regs[0] <= csr_wdata;
-          CSR_PMPADDR1: pmpaddr_regs[1] <= csr_wdata;
-          CSR_PMPADDR2: pmpaddr_regs[2] <= csr_wdata;
-          CSR_PMPADDR3: pmpaddr_regs[3] <= csr_wdata;
+          // Locked entries (L=1) ignore writes until reset (priv. spec 3.7.1);
+          // pmpaddr[i] is also frozen when entry i+1 is a locked TOR entry.
+          CSR_PMPCFG0: for (int b = 0; b < 4; b++)
+                         if (!pmpcfg0[b*8+7]) pmpcfg0[b*8 +: 8] <= csr_wdata[b*8 +: 8];
+          CSR_PMPADDR0: if (!addr_locked(0)) pmpaddr_regs[0] <= csr_wdata;
+          CSR_PMPADDR1: if (!addr_locked(1)) pmpaddr_regs[1] <= csr_wdata;
+          CSR_PMPADDR2: if (!addr_locked(2)) pmpaddr_regs[2] <= csr_wdata;
+          CSR_PMPADDR3: if (!addr_locked(3)) pmpaddr_regs[3] <= csr_wdata;
           default: ; // Read-only or unimplemented
         endcase
       end

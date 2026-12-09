@@ -1,0 +1,19 @@
+mutant,class,description,Random_base,Random_full,Random_median_full,UCB1_base,UCB1_full,UCB1_median_full,PPO_base,PPO_full,PPO_median_full,oracle_full
+M00_none,Control,Unmodified corrected RTL (false-positive control),0/3,0/3,-,0/3,0/3,-,0/3,0/3,-,
+M01_tor_hi_incl,PMP match,TOR upper bound inclusive (< -> <=),3/3,3/3,2.0,3/3,3/3,10.0,3/3,3/3,18.0,pmp_mismatch
+M02_tor_lo_excl,PMP match,TOR lower bound exclusive (>= -> >),0/3,3/3,3.0,1/3,3/3,7.0,1/3,3/3,18.0,pmp_mismatch
+M03_napot_mask,PMP match,NAPOT mask off by one size step,3/3,3/3,3.0,3/3,3/3,2.0,3/3,3/3,2.0,pmp_mismatch
+M04_na4_width,PMP match,NA4 compares 8 bytes instead of 4,0/3,3/3,3.0,0/3,3/3,7.0,0/3,3/3,18.0,pmp_mismatch
+M05_lock_ignored,PMP perm,M-mode bypasses locked entries,3/3,3/3,3.0,3/3,3/3,34.0,3/3,3/3,79.0,pmp_mismatch
+M06_last_match,PMP priority,Highest-numbered match wins (no break),0/3,3/3,3.0,0/3,3/3,10.0,0/3,3/3,18.0,pmp_mismatch
+M07_u_default_allow,PMP perm,U-mode allowed when no entry matches,3/3,3/3,1.0,3/3,3/3,1.0,3/3,3/3,2.0,pmp_mismatch
+M08_w_checks_r,PMP perm,Write permission checks the R bit,1/3,1/3,93.0,1/3,1/3,137.0,0/3,0/3,-,pmp_mismatch
+M09_x_ignored,PMP perm,Execute permission ignored,2/3,3/3,23.0,0/3,3/3,148.0,0/3,0/3,-,pmp_mismatch
+M10_rw_and_to_or,PMP perm,Region allowed if any one permission holds,3/3,3/3,3.0,3/3,3/3,5.0,3/3,3/3,3.0,pmp_mismatch
+M11_mret_in_u,Privilege,MRET honoured in U-mode,0/3,0/3,-,0/3,0/3,-,0/3,0/3,-,
+M12_trap_stays,Privilege,Trap does not raise privilege to M,0/3,3/3,1.0,0/3,3/3,1.0,0/3,3/3,1.0,trap_not_m
+M13_csr_priv,CSR,pmpcfg CSRs escape the privilege check,3/3,3/3,24.0,3/3,3/3,10.0,3/3,3/3,1.0,csr_unchecked
+M14_lock_cfg_writable,PMP lock,Locked pmpcfg byte still writable (original RTL),3/3,3/3,8.0,3/3,3/3,5.0,3/3,3/3,10.0,lock_bypass
+M15_lock_tor_neighbour,PMP lock,pmpaddr[i-1] not frozen under a locked TOR entry,0/3,2/3,37.0,0/3,2/3,110.5,0/3,3/3,18.0,lock_bypass
+M16_write_despite_deny,Bus,Store reaches the bus despite PMP deny,2/3,2/3,40.5,2/3,2/3,59.5,2/3,2/3,149.0,write_despite_deny
+M17_fetch_needs_r,PMP perm,Instruction fetch also requires R (original RTL),1/3,1/3,185.0,2/3,2/3,77.5,1/3,1/3,53.0,pmp_mismatch
