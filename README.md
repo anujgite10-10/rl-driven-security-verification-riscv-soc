@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/chip/chip_floorplan.png" width="420"/>
+</p>
+
 <h1 align="center">SecVeriRL: Mutation-Driven Oracle Closure for Security Verification of a PMP-Enabled RISC-V SoC</h1>
 
 <p align="center">
@@ -304,6 +308,25 @@ The corrected RTL is synthesised with Yosys (hierarchy preserved) and implemente
 
 Standard-cell area by module: register file 28.5%, ALU 15.0%, control/CSR 12.8%, security monitor 9.7%, PMP-I 2.6%, PMP-D 2.6%.
 
+### 5.1 Chip layout
+
+<p align="center">
+  <img src="docs/chip/chip_layout_annotated.png" width="900"/>
+</p>
+<p align="center"><em>Fig. 3: Placed and routed SoC on SkyWater 130 nm. Every standard cell is drawn at its placed location and coloured by the RTL module it was synthesised from; the four 2 KiB OpenRAM SRAM macros sit in the corners. Right: standard-cell area by module.</em></p>
+
+| Floorplan and I/O pins | Clock tree (CTS) | Standard-cell density |
+|:---:|:---:|:---:|
+| <img src="docs/chip/chip_floorplan.png" width="290"/> | <img src="docs/chip/chip_clock_tree.png" width="290"/> | <img src="docs/chip/chip_density.png" width="320"/> |
+| 4 SRAM macros (683 × 417 µm each), logic in the central channel, 233 I/O pins | 783 clock buffers (red) fanning out to 2,005 flip-flop and SRAM clock pins (yellow) | Local utilisation in 30 × 30 µm bins; the register file, ALU and control form the dense core |
+
+Regenerate the chip views from the routed DEF:
+
+```bash
+python physical_design/chip_layout.py physical_design/secverirl_soc_top_routed_global.def.gz $PDK_ROOT/sky130A/libs.ref docs/chip
+python physical_design/chip_views.py  physical_design/secverirl_soc_top_routed_global.def.gz $PDK_ROOT/sky130A/libs.ref docs/chip
+```
+
 ```bash
 export PDK_ROOT=/path/to/pdks          # contains sky130A (volare / open_pdks)
 cd physical_design && ./run_pd.sh       # sv2v → yosys → openroad
@@ -335,7 +358,8 @@ rl-driven-security-verification-riscv-soc/
 │   ├── oracle_closure_study/  campaign logs, mutation results, tables, plotting scripts
 │   └── training/              PPO / A2C live training logs
 ├── physical_design/    run_pd.sh, synth.ys, flow.tcl, rpt.tcl, constraints, OpenRAM SRAM wrapper,
-│                       flow log and routed DEF
+│                       flow log, routed DEF, chip_layout.py / chip_views.py
+├── docs/chip/          chip layout images
 ├── config/             project and DUT profiles
 └── requirements.txt
 ```
