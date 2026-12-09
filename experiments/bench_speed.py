@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from experiments.simclient import SimServer, ROOT, RTL
 
-OUT = Path(os.environ.get("EXP_OUT", "/home/claude/work/exp"))
+OUT = Path(os.environ.get("EXP_OUT", "exp_out"))
 K = {"test_scenario": "security_alerts", "pmp_config_mode": "m_only_secure", "test_length": 300,
      "interrupt_rate": 0.05, "illegal_insn_rate": 0.05}
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 5

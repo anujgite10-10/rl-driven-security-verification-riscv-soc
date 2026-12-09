@@ -1,5 +1,5 @@
 # OpenROAD flow for secverirl_soc_top on SKY130 HD (typical corner, 50 MHz)
-set P /tmp/pdk/sky130A/libs.ref
+set P $::env(PDK_ROOT)/sky130A/libs.ref
 set SC $P/sky130_fd_sc_hd
 set SR $P/sky130_sram_macros
 read_lef $SC/techlef/sky130_fd_sc_hd__nom.tlef

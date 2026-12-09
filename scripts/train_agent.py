@@ -36,7 +36,6 @@ from ai_engine.agent.secverirl_agent import (
     VerificationEnv,
     CoverageCallback,
 )
-from ai_engine.llm_debugger import analyze_coverage_gaps
 
 try:
     from stable_baselines3 import A2C, PPO
@@ -476,24 +475,6 @@ def run_trained_agent(model_path, config_path, n_episodes=10, output_dir=None):
             json.dump(all_results, f, indent=2)
 
     print(f"\n  Best security coverage achieved: {best_coverage.get('security_coverage', 0):.2%}")
-
-    # === LLM Gap Analysis ===
-    func_cov = best_coverage.get('functional_coverage', 0)
-    sec_cov = best_coverage.get('security_coverage', 0)
-    pmp_cov = best_coverage.get('pmp_coverage', 0)
-
-    if func_cov < 1.0 or sec_cov < 1.0 or pmp_cov < 1.0:
-        print("\n  Coverage < 100% — Running LLM gap analysis...")
-        try:
-            analyze_coverage_gaps(
-                coverage_report=best_coverage,
-                project_root=str(PROJECT_ROOT),
-                output_dir=str(output_dir) if output_dir else None,
-            )
-        except Exception as e:
-            print(f"  [WARN] LLM analysis failed: {e}")
-    else:
-        print("\n  ✓ 100% coverage achieved! No LLM analysis needed.")
 
     return all_results
 

@@ -1,4 +1,4 @@
-set P /tmp/pdk/sky130A/libs.ref
+set P $::env(PDK_ROOT)/sky130A/libs.ref
 read_lef $P/sky130_fd_sc_hd/techlef/sky130_fd_sc_hd__nom.tlef
 read_lef $P/sky130_fd_sc_hd/lef/sky130_fd_sc_hd.lef
 read_lef $P/sky130_fd_sc_hd/lef/sky130_ef_sc_hd.lef

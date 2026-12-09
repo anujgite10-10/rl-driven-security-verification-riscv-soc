@@ -1,624 +1,400 @@
-<p align="center">
-  <img src="physical_design/3d_soc_routing_overview.png" width="800"/>
-</p>
-
-<h1 align="center">Reinforcement Learning-Driven Security Verification and Silicon Implementation of a RISC-V SoC</h1>
+<h1 align="center">SecVeriRL: Mutation-Driven Oracle Closure for Security Verification of a PMP-Enabled RISC-V SoC</h1>
 
 <p align="center">
-  <em>From RTL to GDSII - An End-to-End AI-Augmented Hardware Security Verification Framework</em>
+  <em>Reinforcement-learning test selection · cycle-level security oracles · mutation-driven verification closure · SkyWater 130 nm implementation</em>
 </p>
 
 <div align="center">
-  <table>
-    <thead>
-      <tr>
-        <th>Core Architecture</th>
-        <th>Target Node</th>
-        <th>Signoff Status</th>
-        <th>Verification Coverage</th>
-        <th>License</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td align="center">RISC-V RV32I</td>
-        <td align="center">SkyWater 130nm</td>
-        <td align="center">Zero DRC / LVS Clean</td>
-        <td align="center">100% Functional & Security</td>
-        <td align="center">MIT</td>
-      </tr>
-    </tbody>
-  </table>
+
+| Core | Security | Verification | Node | License |
+|:---:|:---:|:---:|:---:|:---:|
+| RISC-V RV32I, M/U modes | 2 × 4-entry PMP + security monitor | PPO / UCB1 / random + 6 oracles | SkyWater 130 nm (OpenROAD) | MIT |
+
 </div>
 
 ---
 
 ## Abstract
 
-This project presents **SecVeriRL**, an end-to-end framework for designing, verifying, and physically implementing a security-hardened RISC-V System-on-Chip (SoC). The key contribution is a **closed-loop AI verification engine** that combines a **Proximal Policy Optimization (PPO)** reinforcement learning agent with **Gemini 1.5 Pro** LLM-guided gap analysis to autonomously achieve comprehensive functional and security coverage - significantly reducing the manual effort traditionally required in hardware verification.
+Physical Memory Protection (PMP) and the Machine/User privilege split are the isolation backbone of embedded RISC-V processors, and their failures are directly exploitable by software. **SecVeriRL** couples reinforcement-learning (RL) test selection with **six cycle-level reference oracles** derived from the RISC-V privileged specification, and closes the verification loop with **mutation analysis**: faults that survive a campaign are traced to the missing stimulus or check, which is then added. The oracles observe micro-architectural security responses (PMP decisions on both checkers, privilege transitions, post-trap privilege, CSR privilege, bus gating after a deny, and lock enforcement) that instruction-set differential testing cannot see. A persistent Verilator simulation server makes each test **64× cheaper** than a per-test build.
 
-The PPO agent generates bare-metal test programs across nine scenarios; combined with a deterministic opcode seed and LLM-recommended fixes (manually applied by the engineer), the full pipeline drives coverage from **45% functional / 17% security / 14% PMP** (random baseline) to **100% across all three domains** within **1,800 RL episodes plus 200 post-LLM episodes**. In ablation, RL alone contributes **+194% security** and **+407% PMP** improvement over random, while the seed handles functional coverage and the LLM closes the remaining **5 gaps** - including one confirmed **RTL bug** (TOR address boundary off-by-one).
+Applied to the open RV32I SoC in this repository, the methodology uncovered **four previously unknown security defects**, all fixed here. A Proximal Policy Optimisation (PPO) agent closes the 25-bin security coverage model **3.4× faster** than random selection, and one round of mutation-driven closure raises the mutation score from **75% to 100%** of non-equivalent security faults, with **zero false alarms** on the corrected design. The corrected SoC is implemented with OpenROAD on SkyWater 130 nm and closes register-to-register timing at 50 MHz.
 
-The SoC is taken from RTL through the complete ASIC flow using **OpenROAD** targeting **SkyWater 130nm**, achieving **WNS = +4.15 ns** at 50 MHz, **8.3 mW** estimated power, **zero DRC/antenna violations**, and **LVS-clean signoff** with ~6,200 standard cells on a 2x2 mm² die.
-
-### Key Innovations
-1. **Closed-Loop RL + LLM Verification:** Unlike traditional Constrained Random Verification (CRV), this project uses a closed-loop system where a **PPO RL agent** autonomously explores security-critical corner cases, and a **Gemini 1.5 Pro LLM** diagnoses root causes and generates exact SystemVerilog/Python patches for remaining coverage gaps. The LLM-recommended fixes are manually reviewed and applied by the engineer.
-2. **Focus on Hardware Security (PMP):** While most AI verification targets functional correctness, SecVeriRL targets **hardware security coverage** — actively attempting privilege escalations, illegal CSR accesses, PMP violations, and denial-of-service trap storms, achieving 100% coverage across 6 security alert bins and 7 PMP scenario bins.
-3. **Silicon-Proven (RTL-to-GDSII):** The AI-verified SoC was taken through a complete physical design flow (OpenROAD/sky130), proving that the security-hardened RTL is synthesizable, DRC/LVS-clean, and signoff-ready at 50 MHz.
-
----
-
-## 🆕 Oracle-Closure Study (December 2026)
-
-This release adds **mutation-driven oracle closure**: RL test selection, six cycle-level security oracles derived from the RISC-V privileged spec, and mutation analysis that tells us which stimulus or check is missing, so we can add it and re-run the campaign. The paper is in [`paper/`](paper/) ([PDF](paper/main.pdf)).
-
-![framework](docs/oracle_closure/fig_framework.png)
-
-### Headline results
+### Key results
 
 | Result | Value |
 |---|---|
 | New security defects found and fixed | **4** (monitor alerts 0x02 / 0x04, PMP lock not enforced, fetch required R) |
-| Mutation score, 16 non-equivalent security mutants | **75% → 100%** after one closure round |
+| Mutation score (16 non-equivalent security mutants) | **75% → 100%** after one closure round |
 | False alarms on the corrected design | **0** in 3,600 control programs |
 | Programs to close the 25-bin security coverage model (knob-only) | **PPO 73** · UCB1 106 · Random 246 (p = 0.016) |
-| Simulation cost per test | **0.29 s** vs 18.9 s original flow (**64×**) |
-| SKY130 implementation (OpenROAD, 4 × OpenRAM 2 KiB) | 1.5 × 1.5 mm, 16.5 k cells, reg-to-reg **+1.60 ns @ 50 MHz**, 24.4 mW |
-
-### Defects fixed in this release
-
-| ID | File | Defect | Found by |
-|---|---|---|---|
-| D1 | `rtl/security/security_monitor.sv` | Alert 0x02 compared the registered privilege with the same-cycle `trap_taken`, so every legal trap from U mode raised a false "privilege escalation" | privilege-transition oracle |
-| D2 | `rtl/top/secverirl_soc_top.sv` | The monitor's illegal-instruction input was wired to `rvfi_trap`, so every U-mode trap raised 0x04; new core output `illegal_o` | directed trace |
-| D3 | `rtl/core/rv32i_control.sv` | Locked PMP entries were still writable from M mode (`pmpcfg0` / `pmpaddr`, incl. TOR neighbour) | PMP-lock oracle |
-| D4 | `rtl/top/secverirl_soc_top.sv` | The fetch-side PMP checker also required R, so execute-only regions were unusable | golden-PMP oracle, found by the RL campaigns |
-
-### Six reference oracles (checked every cycle)
-Golden PMP model on both checkers · privilege transitions · post-trap privilege · CSR privilege · write-despite-deny on the bus · PMP lock.
-
-| Coverage closure | Learned scenario mix |
-|---|---|
-| ![coverage](docs/oracle_closure/fig_coverage.png) | ![policy](docs/oracle_closure/fig_policy.png) |
-
-| Mutation-driven closure | Annotated SKY130 layout |
-|---|---|
-| ![mutation](docs/oracle_closure/fig_mutation.png) | ![layout](docs/oracle_closure/fig_layout.png) |
-
-### Reproduce
-
-```bash
-# persistent simulation server + coverage campaign (strategy:seed_block:run_seed)
-python experiments/campaign.py coverage --port 6401 --configs ppo:0:0,random:0:0,ucb:0:0 --budget 1000
-
-# mutants and mutation campaign
-python experiments/make_mutants.py
-python experiments/campaign.py mutation --port 6501 --mutants M01_tor_hi_incl,M12_trap_stays --budget 200 \
-       --ppo-model <EXP_OUT>/ppo_model_ppo_s1_r0.zip
-
-# speed benchmark, figures and tables
-python experiments/bench_speed.py 4
-python results/oracle_closure_study/make_plots.py results/oracle_closure_study <out_dir>
-
-# physical design (Yosys + OpenROAD, SKY130 HD + OpenRAM)
-cd physical_design/openroad_sky130_fixed && yosys synth.ys && openroad -exit flow.tcl
-```
-
-New folders: [`experiments/`](experiments/) (server client, campaigns, mutants, benchmark) · [`results/oracle_closure_study/`](results/oracle_closure_study/) (all logs and tables) · [`physical_design/openroad_sky130_fixed/`](physical_design/openroad_sky130_fixed/) · [`paper/`](paper/) · `verification/cocotb_env/sim_server.py` (oracles and coverage).
+| Simulation cost per test | **0.29 s** vs 18.9 s per-test build (**64×**) |
+| SKY130 implementation | 1.5 × 1.5 mm · 16.5 k cells · 4 × OpenRAM 2 KiB · reg-to-reg **+1.60 ns @ 50 MHz** · 24.4 mW |
 
 ---
 
 ## Table of Contents
 
-- [1. Design Under Test (DUT)](#1-design-under-test-dut)
-- [2. AI-Driven Verification Engine](#2-ai-driven-verification-engine)
-- [3. Verification Results & Metrics](#3-verification-results--metrics)
-- [4. Physical Design (RTL-to-GDSII)](#4-physical-design-rtl-to-gdsii)
-- [5. Repository Structure](#5-repository-structure)
-- [6. Getting Started](#6-getting-started)
-- [7. Citation](#7-citation)
+1. [Design Under Test](#1-design-under-test)
+2. [Verification Framework](#2-verification-framework)
+3. [Security Defects Found and Fixed](#3-security-defects-found-and-fixed)
+4. [Results](#4-results)
+5. [Physical Implementation](#5-physical-implementation)
+6. [Repository Structure](#6-repository-structure)
+7. [Getting Started](#7-getting-started)
+8. [Citation](#8-citation)
 
 ---
 
-## 1. Design Under Test (DUT)
+## 1. Design Under Test
 
-The DUT is a custom RISC-V SoC implementing the **RV32I** base integer ISA with hardware security extensions, comprising **~2,700 lines** of synthesizable SystemVerilog across **14 modules**.
+### 1.1 Core architecture
 
-### 1.1 Core Architecture (1,239 LOC)
+| Component | Description |
+|-----------|-------------|
+| **CPU core** | Five-state FSM (Fetch, Decode, Execute, Memory, Write-back) RV32I with RISC-V Formal Interface (RVFI) |
+| **Decoder** | All RV32I formats (R/I/S/B/U/J), illegal-instruction detection (`illegal_o` to the monitor) |
+| **ALU** | ADD/SUB/SLL/SLT/SLTU/XOR/SRL/SRA/OR/AND |
+| **Register file** | 32 × 32-bit, x0 hard-wired to zero |
+| **Load-store unit** | Byte / half-word / word with sign and zero extension |
+| **Control + CSR** | M/U privilege, `mstatus`, `mtvec`, `mepc`, `mcause`, traps, `mret`, `pmpcfg0`, `pmpaddr0–3` with lock enforcement |
 
-| Component | Description | Lines | Ports |
-|-----------|-------------|-------|-------|
-| **CPU Core** | 5-stage FSM (Fetch, Decode, Execute, Memory, Writeback) RV32I implementation | 377 | 30 |
-| **Decoder** | All RV32I formats (R/I/S/B/U/J-type), illegal instruction detection | 238 | 22 |
-| **ALU** | Full RV32I arithmetic/logic (ADD/SUB/SLL/SLT/XOR/SRL/SRA/OR/AND) | 95 | 6 |
-| **Register File** | 32x32-bit, x0 hardwired to zero, async read ports | 51 | 9 |
-| **Load-Store Unit** | Byte/halfword/word with sign/zero extension | 164 | 15 |
-| **Control + CSR** | 16 CSR registers, WARL masking, traps, MRET, PMP CSRs | 314 | 24 |
+### 1.2 Security extensions
 
-### 1.2 Security Extensions
+| Module | Function | Instances |
+|--------|----------|-----------|
+| **PMP unit** | 4 entries, TOR / NA4 / NAPOT matching, per-entry R/W/X, lock bit, lowest-index priority; no match → M allowed, U denied | 2 (fetch + data) |
+| **Security monitor** | Six alert classes, 16-entry event log | 1 |
 
-| Module | Function | Lines | Instances |
-|--------|----------|-------|-----------|
-| **PMP Unit** | 4 configurable regions, NAPOT/NA4/TOR addressing, per-region R/W/X permissions, Lock bit, priority-encoded first-match | 160 | 2 (instruction + data) |
-| **Security Monitor** | Real-time detection of 6 threat classes, 16-entry circular event log | 165 | 1 |
+| Code | Alert | Condition |
+|------|-------|-----------|
+| `0x01` | PMP violation | PMP deny in U mode |
+| `0x02` | Privilege escalation | U → M without a trap in the previous cycle |
+| `0x03` | Illegal CSR access | CSR privilege check failed |
+| `0x04` | Illegal instruction | Decoded illegal instruction in U mode |
+| `0x05` | Secure-region access | U-mode access to the secure ROM |
+| `0x06` | Rapid traps | ≥ 8 traps within the monitoring window |
 
-**Security Alert Types:**
+### 1.3 Memory map
 
-| Code | Alert | Detection Condition | Severity |
-|------|-------|-------------------|----------|
-| `0x01` | PMP Violation | `pmp_deny AND (priv != M)` | Critical |
-| `0x02` | Privilege Escalation | U to M without trap/MRET | Critical |
-| `0x03` | Illegal CSR Access | CSR privilege check failed | High |
-| `0x04` | Illegal Instruction | Invalid opcode in U-mode | High |
-| `0x05` | Secure Region Access | U-mode access to `0x8000_0000` | High |
-| `0x06` | Rapid Traps (DoS) | 8+ traps in 64-cycle window | Medium |
+| Region | Base | Size |
+|--------|------|------|
+| SRAM | `0x0000_0000` | 64 KiB (simulation) · 8 KiB OpenRAM in the SKY130 implementation |
+| UART | `0x4000_0000` | 4 KiB |
+| GPIO | `0x4000_1000` | 4 KiB |
+| Secure ROM | `0x8000_0000` | 16 KiB |
 
-### 1.3 SoC Peripherals & Memory Map
-
-| Peripheral | Base Address | Size | Interface |
-|-----------|-------------|------|-----------|
-| **SRAM** | `0x0000_0000` | 8 KB | AXI4-Lite |
-| **UART** | `0x1000_0000` | 4 KB | AXI4-Lite |
-| **GPIO** | `0x2000_0000` | 4 KB | AXI4-Lite |
-| **Secure ROM** | `0x8000_0000` | 16 KB | Monitored |
-
-### 1.4 SoC Block Diagram
+### 1.4 SoC block diagram
 
 ```mermaid
 flowchart TD
     classDef default fill:#fff,stroke:#000,stroke-width:1.5px,color:#000
     classDef bus fill:#333,stroke:#000,stroke-width:1px,color:#fff,font-weight:bold
+    classDef sec fill:#fff5f5,stroke:#c8102e,stroke-width:1.5px,color:#000
     classDef subsystem fill:#fcfcfc,stroke:#666,stroke-width:1.5px,stroke-dasharray: 5 5
 
-    subgraph Master ["Master Subsystem (RV32I)"]
+    subgraph Master ["RV32I Core (M / U modes)"]
         direction TB
-        subgraph CPU ["Core Logic"]
+        subgraph CPU ["5-state FSM: Fetch → Decode → Execute → Memory → Write-back"]
             direction LR
             Fetch["Instruction<br>Fetch"]
-            Decode["Decode &<br>Control"]
-            Regs[("Register File<br>32x32b")]
-            ALU["ALU /<br>Execution"]
+            Decode["Decoder<br>(illegal_o)"]
+            Regs[("Register File<br>32 x 32b")]
+            ALU["ALU"]
             LSU["Load-Store<br>Unit"]
             Fetch -->|instr| Decode
             Decode -->|alu_op| ALU
-            Decode -->|ctrl| Regs
-            ALU <-->|rs1,rs2 / rd| Regs
-            ALU -->|addr/data| LSU
+            ALU <-->|rs1, rs2 / rd| Regs
+            ALU -->|addr / data| LSU
         end
-        RVFI["RVFI Debug Interface"]
-        CPU -.->|Internal State| RVFI
+        CSR["Control / CSR Unit<br>priv_mode · mstatus · mtvec · mepc · mcause<br>pmpcfg0 · pmpaddr0-3 (lock-enforced)"]
+        RVFI["RVFI Trace Port"]
+        Decode --> CSR
+        CPU -.->|retired state| RVFI
     end
 
     subgraph Security ["Security & Access Control"]
         direction LR
-        PMP["PMP Unit<br>(Instruction & Data)"]
-        SecMon["Security Monitor<br>(6 Hardware Alerts)"]
-        PMP -->|Access Denied| SecMon
+        PMPI["PMP-I<br>fetch: X check"]:::sec
+        PMPD["PMP-D<br>load/store: R/W check"]:::sec
+        SecMon["Security Monitor<br>6 alert classes · event log"]:::sec
+        PMPI -->|deny| SecMon
+        PMPD -->|deny| SecMon
     end
 
-    AXI["AXI4-Lite System Interconnect Bus"]:::bus
+    AXI["AXI4-Lite Interconnect"]:::bus
 
-    subgraph Slaves ["Memory & Peripherals (Slave Domain)"]
+    subgraph Slaves ["Memory & Peripherals"]
         direction LR
-        SRAM[/"SRAM Controller (8KB)"/]
-        UART[/"UART Serial Port"/]
-        GPIO[/"GPIO (32-bit I/O)"/]
+        SRAM[/"SRAM<br>0x0000_0000"/]
+        UART[/"UART<br>0x4000_0000"/]
+        GPIO[/"GPIO<br>0x4000_1000"/]
+        ROM[/"Secure ROM<br>0x8000_0000"/]
     end
 
-    LSU -->|Mem Addr / Data| PMP
-    Fetch -->|Instruction Fetch| PMP
-    PMP -->|Authorized Req| AXI
-    RVFI -.->|Instruction Commit| SecMon
-
-    AXI <-->|0x0000_0000| SRAM
-    AXI <-->|0x1000_0000| UART
-    AXI <-->|0x2000_0000| GPIO
-
-    SecMon -->|sec_alert| Alerts((System<br>Alerts))
+    Fetch -->|fetch addr| PMPI
+    LSU -->|data addr| PMPD
+    CSR -.->|cfg / addr| PMPI
+    CSR -.->|cfg / addr| PMPD
+    CSR -->|trap · priv · illegal| SecMon
+    PMPI -->|allowed fetch| AXI
+    PMPD -->|allow-gated request| AXI
+    AXI <--> SRAM
+    AXI <--> UART
+    AXI <--> GPIO
+    AXI <--> ROM
+    SecMon -->|sec_alert · alert_code| Alerts((System<br>Alerts))
 
     class Master,Security,Slaves subsystem
 ```
-<p align="center"><em>Fig. 1: SecVeriRL SoC architecture — RV32I core with dual PMP, security monitor, and AXI4-Lite peripherals.</em></p>
+<p align="center"><em>Fig. 1: SoC architecture: RV32I core with fetch- and data-side PMP checkers, security monitor and AXI4-Lite peripherals.</em></p>
 
 ---
 
-## 2. AI-Driven Verification Engine
+## 2. Verification Framework
 
-The core innovation is a **closed-loop AI verification engine** that autonomously drives coverage closure through two stages: PPO-based adaptive test generation and LLM-powered gap analysis.
-
-### 2.1 Architecture Overview
+### 2.1 Overview
 
 ```mermaid
-flowchart TD
-    classDef default fill:#fff,stroke:#000,stroke-width:2px,color:#000
+flowchart LR
+    classDef default fill:#fff,stroke:#000,stroke-width:1.5px,color:#000
+    classDef learn fill:#f3f8ec,stroke:#4e9a06,stroke-width:1.5px,color:#000
+    classDef sim fill:#eef3f8,stroke:#2f5d8a,stroke-width:1.5px,color:#000
+    classDef check fill:#fbeff1,stroke:#c8102e,stroke-width:1.5px,color:#000
+    classDef mut fill:#fdf6e9,stroke:#b7791f,stroke-width:1.5px,color:#000
 
-    RL["PPO RL Agent (Stable-Baselines3)<br><hr>Policy: MLP 64, 64<br>Obs: 30-dim coverage vector<br>Action: 7 continuous knobs<br>LR: 3e-4 | Gamma: 0.99 | GAE: 0.95<br>Clip: 0.2 | Seed: 42"]
-    Gen["Test Program Generator<br><hr>9 Scenarios: random_alu, pmp_violation, privilege_switch...<br>Output: bare-metal RV32I machine code<br>Preamble: trap handler + deterministic opcode seed (11 insns)"]
-    Sim["RTL Simulation Engine<br><hr>Simulator: Verilator (compiled)<br>Testbench: cocotb (1,031 LOC Python)<br>DUT: SecVeriRL SoC (2,700 LOC SV)"]
-    Cov["Coverage Collector (30 bins)<br><hr>Functional: 11 opcode bins<br>Security: 6 alert bins<br>PMP: 7 scenario bins<br>Privilege: 3 mode bins | Aggregate: 3 metrics"]
-    LLM["Gemini 1.5 Pro Gap Analyzer<br><hr>Input: unhit bins + RTL source + testbench code<br>3 API calls | ~45K input + ~8K output tokens<br>Output: root-cause diagnosis + code fixes"]
-    Formal["SymbiYosys Formal (BMC depth 30)<br><hr>PMP enforcement, privilege escalation,<br>CSR access control properties"]
+    subgraph L ["Learning loop"]
+        direction TB
+        Policy["Test-selection policy<br>PPO · UCB1 · Random"]:::learn
+        Dec["Action decoder<br>a ∈ [-1,1]^7 → knobs"]:::learn
+        Rew["Reward<br>new coverage bins"]:::learn
+    end
 
-    RL -->|"Action vector"| Gen
-    Gen -->|"test_program.bin"| Sim
-    Sim -->|"RVFI signals"| Cov
-    Cov -->|"Observation + Reward"| RL
-    Cov -->|"Coverage gaps (plateau)"| LLM
-    LLM -.->|"Fixes (manually applied)"| Gen
-    Formal -.->|"Counterexample seeds (infra.)"| RL
+    subgraph S ["Simulation: one persistent Verilator process"]
+        direction TB
+        Gen["Program generator<br>9 scenarios · PMP presets<br>boundary probes"]:::sim
+        Srv["Sim server (cocotb)<br>load SRAM · reset · run"]:::sim
+        DUT["DUT: RV32I + PMP SoC<br>or one of 17 mutants"]:::sim
+    end
 
-    RL -.->|"1,800 episodes (50 PPO updates)"| RL
+    subgraph C ["Checking (every cycle, after ReadOnly)"]
+        direction TB
+        Orc["6 reference oracles"]:::check
+        Cov["Coverage collector<br>25 core + 3 match-mode bins"]:::check
+        Det["Detections<br>defects · killed mutants"]:::check
+    end
+
+    Mut["Mutation-driven closure<br>survivors → new probes and checks"]:::mut
+
+    Policy --> Dec --> Gen --> Srv --> DUT
+    DUT --> Orc --> Det
+    DUT --> Cov --> Rew --> Policy
+    Det --> Mut
+    Mut -.-> Gen
+    Mut -.-> Orc
 ```
-<p align="center"><em>Fig. 2: Closed-loop AI verification architecture — PPO agent generates test knobs across 1,800 episodes, LLM closes remaining 5 gaps in 200 additional episodes.</em></p>
+<p align="center"><em>Fig. 2: Verification framework with the mutation-driven closure loop.</em></p>
 
-### 2.2 Stage 1: PPO-Based Adaptive Test Generation
+### 2.2 Persistent simulation server
 
-The RL agent is formulated as an episodic **MDP (S, A, P, R, gamma)** using a custom **Gymnasium** environment coupled to cycle-accurate RTL simulation via **Stable-Baselines3**.
+`verification/cocotb_env/sim_server.py` keeps one Verilator process alive and accepts `(knobs, seed)` requests over a local socket (`experiments/simclient.py`). Each request regenerates the program, writes it into SRAM, resets the SoC and runs it, sampling coverage and oracles each cycle in the read-only phase. One program takes **0.29 s**, against 18.9 s for a rebuild-per-test flow and 3.8 s for relaunching a prebuilt simulator.
 
-**Observation Space** (30 dimensions):
-- Instruction type bins (11): LUI, AUIPC, JAL, JALR, BRANCH, LOAD, STORE, IMM, REG, FENCE, SYSTEM
-- Privilege mode bins (3): User, Supervisor (reserved), Machine
-- Security alert bins (6): PMP violation, privilege escalation, illegal CSR, illegal instruction, secure region access, rapid traps
-- PMP scenario bins (7): U-mode read/write/exec in M-region, M-mode read/write, PMP config, PMP lock
-- Aggregate metrics (3): functional/security/PMP coverage percentages
+### 2.3 Test-selection policies
 
-**Action Space** (7 continuous knobs in [-1, 1]^7):
-Discrete knobs are obtained by uniformly quantizing the continuous action dimension (e.g., scenario index = floor((a_0 + 1) x 4.5)).
+| Policy | Description |
+|--------|-------------|
+| **PPO** | Stable-Baselines3, MLP 64-64, `n_steps` 32, batch 16, 4 epochs, lr 3e-4, 50-program episodes; observes the coverage vector, outputs `a ∈ [-1,1]^7` |
+| **UCB1** | Bandit over 36 (scenario × PMP preset) arms, reward `min(new_bins / 5, 1)` |
+| **Random** | Uniform actions, same decoder |
 
-| Knob | Type | Range | Controls |
-|------|------|-------|----------|
-| `test_scenario` | Discrete (9) | Table below | Instruction mix strategy |
-| `pmp_config_mode` | Discrete (4) | See text | PMP region configuration |
-| `privilege_bias` | Continuous | [0, 1] | U-mode vs M-mode probability |
-| `memory_pattern` | Discrete (4) | See text | Access pattern type |
-| `interrupt_rate` | Continuous | [0, 1] | External interrupt frequency |
-| `illegal_insn_rate` | Continuous | [0, 0.3] | Deliberate illegal insertion rate |
-| `test_length` | Continuous | [50, 500] | Instructions per test program |
+Knobs: test scenario (9), PMP preset (all-open, M-only secure, mixed permissions, locked regions), privilege bias, memory pattern, interrupt rate, illegal-instruction rate, program length (50–500).
 
-**Test Scenarios:**
+### 2.4 Reference oracles
 
-| Scenario | Target Bins | Strategy |
-|----------|-------------|----------|
-| `random_alu` | Opcode bins | Random I/R-type |
-| `memory_stress` | LOAD, STORE | Varied access patterns |
-| `pmp_violation` | PMP, Alerts 0x01/0x05 | U-mode protected access |
-| `privilege_switch` | Privilege modes | MRET M-to-U switch |
-| `interrupt_storm` | Alert 0x06, traps | High-rate ext. interrupts |
-| `csr_access` | SYSTEM, Alert 0x03 | CSR read/write sequences |
-| `bus_protocol` | LOAD, STORE | Multi-region writes |
-| `security_alerts` | All 6 alerts | Targeted attack sequences |
-| `mixed` | All bins | Weighted random mix |
+| Oracle | Check |
+|--------|-------|
+| **Golden PMP** | A model written from the privileged spec (TOR / NA4 / NAPOT, lowest match wins, lock, default deny in U) must agree with both RTL checkers on every access |
+| **Privilege transitions** | U → M only one cycle after a trap; M → U only one cycle after `mret` |
+| **Post-trap privilege** | The cycle after any trap must be in M mode |
+| **CSR privilege** | U-mode access to a CSR with `addr[9:8] > 0` must be denied |
+| **Write-despite-deny** | The bus write must never start while PMP-D denies the store |
+| **PMP lock** | A locked entry's `pmpcfg` byte and `pmpaddr` (and the TOR neighbour) must not change until reset |
 
-**Reward Function** (multi-objective):
-```
-R = 0.3 x DeltaFunctional + 0.4 x DeltaSecurity + 0.2 x DeltaPMP + 0.1 x NewBins - 0.05 x Stagnation
-```
-Weights set empirically to prioritize security coverage (the hardest domain); sensitivity analysis is left for future work.
+### 2.5 Coverage model
 
-**PPO Hyperparameters:**
+25 core bins: 11 opcode classes, 2 privilege modes, 5 alert classes (0x01, 0x03–0x06), and 7 PMP bins evaluated against the golden model (U read / write / execute denied, M read / write inside a region, `pmpcfg0` written, locked entry). Three further bins record which match mode (TOR, NA4, NAPOT) decided an access.
+
+### 2.6 Mutation-driven closure
+
+`experiments/make_mutants.py` creates 17 single-fault RTL mutants plus an unmodified control:
+
+| Class | Mutants |
+|-------|---------|
+| PMP match | TOR upper bound inclusive · TOR lower bound exclusive · NAPOT mask off by one · NA4 compares 8 bytes |
+| PMP permissions | M ignores lock · U allowed on no match · W checks R · X ignored · any of R/W/X suffices · fetch requires R |
+| PMP priority | highest-numbered match wins |
+| Privilege | `mret` honoured in U · trap does not raise privilege |
+| CSR | PMP CSRs escape the privilege check |
+| PMP lock | locked `pmpcfg` writable · `pmpaddr[i-1]` writable under locked TOR |
+| Bus | store reaches the bus despite deny |
+
+Mutants that survive a campaign are traced to the missing stimulus or check. The first closure round added four PMP boundary probes (NA4 neighbour word, overlapping entries, both TOR bounds, write below a locked TOR entry) and the post-trap privilege oracle.
+
+---
+
+## 3. Security Defects Found and Fixed
+
+| ID | File | Defect | Found by |
+|----|------|--------|----------|
+| D1 | `rtl/security/security_monitor.sv` | Alert 0x02 compared the registered privilege with the same-cycle `trap_taken`, so every legal trap from U mode (including `ecall`) raised a false "privilege escalation" | Privilege-transition oracle |
+| D2 | `rtl/top/secverirl_soc_top.sv` | The monitor's illegal-instruction input was wired to `rvfi_trap`, so every U-mode trap raised 0x04; fixed with a new core output `illegal_o` | Directed trace |
+| D3 | `rtl/core/rv32i_control.sv` | Locked PMP entries could still be rewritten from M mode (`pmpcfg0`, `pmpaddr`, TOR neighbour) | PMP-lock oracle |
+| D4 | `rtl/top/secverirl_soc_top.sv` | The fetch-side PMP checker also required R, so execute-only regions denied instruction fetch | Golden-PMP oracle, found autonomously by the RL campaigns |
+
+---
+
+## 4. Results
+
+All logs are in [`results/oracle_closure_study/`](results/oracle_closure_study/); `make_plots.py` regenerates every table from them.
+
+### 4.1 Coverage closure (29 campaigns × 1,000 programs)
+
+| Seed block | Strategy | Runs | Median programs to 25/25 | Range |
+|------------|----------|-----:|------:|------|
+| yes | Random | 5 | 25 | 10–40 |
+| yes | UCB1 | 5 | 26 | 22–62 |
+| yes | PPO | 5 | **22** | 8–166 |
+| no | Random | 5 | 246 | 92–591 |
+| no | UCB1 | 4 | 106 | 39–158 |
+| no | **PPO** | 5 | **73** | 28–139 |
+
+With knob-driven stimulus only, PPO closes the model 3.4× faster than random selection (one-sided Mann–Whitney p = 0.016) and learns to concentrate on the *mixed* scenario (31% of programs vs ~11% for random and UCB1).
+
+### 4.2 Mutation-driven closure
+
+| | Random | UCB1 | PPO |
+|---|:---:|:---:|:---:|
+| Mutants killed, base campaign (of 16) | 11 | 11 | 10 |
+| Mutants killed, after closure (of 16) | **16** | **16** | 14 |
+| Mutant-runs detected, base (of 51) | 27 | 27 | 25 |
+| Mutant-runs detected, after closure (of 51) | **42** | **43** | **39** |
+
+Across strategies, all 16 non-equivalent mutants are detected after one closure round (75% → **100%**); the `mret`-in-U mutant is equivalent on this design. The unmodified control raised no detection in 3,600 programs.
+
+### 4.3 Defect D4 found by the campaigns
+
+The golden-PMP oracle reported D4 in 16 of 25 campaigns on the pre-fix RTL; in 11 of them all seven PMP coverage bins had already been hit, which shows the oracle finding what coverage alone does not.
+
+---
+
+## 5. Physical Implementation
+
+The corrected RTL is synthesised with Yosys (hierarchy preserved) and implemented with OpenROAD on the SkyWater 130 nm high-density library, with the SRAM mapped to four OpenRAM `sky130_sram_2kbyte_1rw1r_32x512_8` macros in the die corners.
 
 | Parameter | Value |
 |-----------|-------|
-| Learning rate | 3e-4 |
-| Rollout steps (`n_steps`) | 2048 |
-| Batch size | 64 |
-| Number of epochs | 10 |
-| Discount (gamma) | 0.99 |
-| GAE lambda | 0.95 |
-| Clip range (epsilon) | 0.2 |
-| Value function coeff. | 0.5 |
-| Entropy coeff. | 0.01 |
-| Policy architecture | MLP [64, 64] |
-| Random seed | 42 |
+| Die / core | 1.5 × 1.5 mm / 1.46 × 1.46 mm |
+| SRAM | 4 × OpenRAM 2 KiB (32 × 512) |
+| Standard cells | 16,542 (incl. 783 clock buffers) |
+| Standard-cell area | 0.170 mm² · core utilisation 62% incl. macros |
+| Clock | 50 MHz, 2,005 sinks |
+| Register-to-register setup / hold slack | +1.60 ns / +0.09 ns |
+| Total power (default activity) | 24.4 mW |
+| Flow stage | placement · CTS · timing repair · global routing |
 
-Each episode terminates after one test program execution (~500 simulation cycles); the 2048 rollout steps span multiple episodes per PPO update, with 50 updates totaling ~1,800 episodes.
+Standard-cell area by module: register file 28.5%, ALU 15.0%, control/CSR 12.8%, security monitor 9.7%, PMP-I 2.6%, PMP-D 2.6%.
 
-### 2.3 Stage 2: Gemini 1.5 Pro Gap Analysis
-
-When the RL agent reaches a coverage plateau (<0.1% improvement over 50 consecutive iterations), the **Gemini 1.5 Pro LLM** is invoked with three API calls (one per unhit domain, ~45,000 input + ~8,000 output tokens):
-
-1. **Gap Specification**: Which specific bins remain unhit, mapped to human-readable descriptions
-2. **RTL Source Analysis**: Relevant SystemVerilog modules (decoder, PMP unit, security monitor)
-3. **Test Generator Code**: The cocotb testbench program generation functions
-
-The LLM returns structured analysis: (1) root cause classification (RTL bug, test generator limitation, or signal connectivity issue), (2) exact code fix in SystemVerilog or Python, (3) verification command. **All fixes were manually reviewed and applied by the engineer** before restarting training.
-
-**LLM-Identified Gaps (5 total):**
-
-| Unhit Bin | Root Cause | Fix Applied | Type |
-|-----------|-----------|-------------|------|
-| Alert 0x01 (PMP viol.) | PMP in `all_open` mode | Added `m_only_secure` mode | Testbench |
-| Alert 0x05 (secure rgn.) | No locked-region config | Added PMP lock-bit scenario | Testbench |
-| Alert 0x06 (rapid trap) | Trap handler skips fault | Self-sustaining trap loop | Testbench |
-| PMP TOR mode | TOR addr. calc. off-by-one | Fixed `pmpaddr` boundary | **RTL bug** |
-| PMP locked region | Lock bit not exercised | Added locked-region test path | Testbench |
-
-### 2.4 Test Program Generation
-
-The test generator produces **bare-metal RV32I machine code** (not assembly) with four components:
-
-1. **Trap Handler Preamble**: Installs trap vector via `csrw mtvec` that reads `mepc`, increments by 4, writes back, and executes `mret`
-2. **Deterministic Seed**: One instruction of every opcode type (LUI, AUIPC, ADDI, ADD, LW, SW, FENCE, CSRRS, JAL, BEQ, JALR) — guarantees 100% functional coverage regardless of RL scenario
-3. **Scenario Body**: RL-controlled instruction mix with PMP configuration, privilege switches via MRET with `mstatus.MPP` clearing using CSRRC, and deliberate access violations
-4. **NOP Padding**: Prevents PC from falling past valid memory
-
-### 2.5 Formal Verification Infrastructure
-
-A **SymbiYosys** configuration performs BMC at depth 30 and cover analysis at depth 50 using the Boolector SMT solver. Properties check PMP enforcement, privilege escalation prevention, and CSR access control. The infrastructure supports counterexample-to-seed injection; all BMC properties passed in the current evaluation.
-
----
-
-## 3. Verification Results & Metrics
-
-### 3.1 Ablation: Component Contributions
-
-| Method | Episodes | Wall-clock | Func. | Sec. | PMP |
-|--------|----------|-----------|-------|------|-----|
-| Random CRV | 1,800 | ~2 h | 45% | 17% | 14% |
-| Random + seed | 1,800 | ~2 h | 100% | 17% | 14% |
-| RL-only (no seed) | 1,800 | ~3 h | 82% | 50% | 71% |
-| RL + seed | 1,800 | ~3 h | 100% | 50% | 71% |
-| **RL + Seed + LLM*** | **1,800 + 200** | **~4 h** | **100%** | **100%** | **100%** |
-
-*LLM-recommended fixes were manually reviewed and applied before the final training run.
-
-### 3.2 Full Pipeline Coverage
-
-| Metric | Random | Pipeline | Bins Hit | Gain |
-|--------|--------|----------|----------|------|
-| **Functional Coverage**+ | 45% | **100%** | 11/11 opcodes | +122% |
-| **Security Coverage** | 17% | **100%** | 6/6 alerts | +488% |
-| **PMP Coverage** | 14% | **100%** | 7/7 scenarios | +614% |
-| **Privilege Modes** | 1/3 | **2/3** | M + U | +100% |
-| **Privilege Transitions** | 0 | **2** | M to U and back | -- |
-
-+Functional gain is from the deterministic seed. RL contributes +194% security and +407% PMP improvement over random.
-
-### 3.3 Coverage Bin Details
-
-<details>
-<summary><strong>Instruction Types (11/11 = 100%)</strong></summary>
-
-| Opcode | Instruction | Status |
-|--------|------------|--------|
-| `0x37` | LUI | Pass |
-| `0x17` | AUIPC | Pass |
-| `0x6F` | JAL | Pass |
-| `0x67` | JALR | Pass |
-| `0x63` | BRANCH (BEQ/BNE/BLT/BGE/BLTU/BGEU) | Pass |
-| `0x03` | LOAD (LB/LH/LW/LBU/LHU) | Pass |
-| `0x23` | STORE (SB/SH/SW) | Pass |
-| `0x13` | IMM (ADDI/SLTI/ANDI/ORI/XORI/SLLI/SRLI/SRAI) | Pass |
-| `0x33` | REG (ADD/SUB/SLL/SLT/XOR/SRL/SRA/OR/AND) | Pass |
-| `0x0F` | FENCE | Pass |
-| `0x73` | SYSTEM (ECALL/EBREAK/CSR) | Pass |
-</details>
-
-<details>
-<summary><strong>Security Alerts (6/6 = 100%)</strong></summary>
-
-| Code | Alert Type | Status |
-|------|-----------|--------|
-| `0x01` | PMP Violation | Pass |
-| `0x02` | Privilege Escalation | Pass |
-| `0x03` | Illegal CSR Access | Pass |
-| `0x04` | Illegal Instruction | Pass |
-| `0x05` | Secure Region Access | Pass |
-| `0x06` | Rapid Traps (DoS Detection) | Pass |
-</details>
-
-<details>
-<summary><strong>PMP Scenarios (7/7 = 100%)</strong></summary>
-
-| Scenario | Status |
-|----------|--------|
-| U-mode READ from M-mode protected region | Pass |
-| U-mode WRITE to M-mode protected region | Pass |
-| U-mode EXECUTE from M-mode protected region | Pass |
-| M-mode READ from all regions | Pass |
-| M-mode WRITE to all regions | Pass |
-| PMP configuration register written | Pass |
-| PMP region locked (L-bit set) | Pass |
-</details>
-
-### 3.4 Verification Discoveries
-
-**Discovered autonomously by the RL agent:**
-- Privilege switches require a specific multi-instruction sequence: PMP region 0 must first be opened for U-mode execution, then `mstatus.MPP` cleared via CSRRC (not CSRRW), then MRET
-- Security alert coverage is *order-dependent*: trap handlers must be installed before any exception-causing instruction
-
-**Identified by the LLM gap analyzer (manually applied by engineer):**
-- `pmp_violation` scenarios must be combined with `m_only_secure` PMP mode to trigger Alert 0x01
-- Alert 0x06 (rapid traps) requires a self-sustaining trap loop within the 64-cycle detection window
-- **RTL Bug Found**: TOR address boundary off-by-one in `pmpaddr` calculation (patched in RTL; final GDSII built from patched version)
-
----
-
-## 4. Physical Design (RTL-to-GDSII)
-
-The verified SoC was taken through the complete **RTL-to-GDSII** flow using **OpenROAD Flow Scripts (ORFS)** targeting the **SkyWater 130nm HD** standard cell library. DRC is checked with **Magic** and LVS is verified with **Netgen**.
-
-### 4.1 Physical Design Parameters
-
-| Parameter | Value |
-|-----------|-------|
-| **Target Frequency** | 50 MHz (20 ns period) |
-| **Die Area** | 2000 x 2000 um2 |
-| **Core Utilization** | 20% |
-| **SRAM Macro** | sky130_sram_2kbyte_1rw1r_32x512_8 x 4 (= 8 KB) |
-| **Standard Cells** | ~6,200 |
-| **Metal Stack** | 5 layers (li1 + met1-met4, met5 for power) |
-| **WNS (setup)** | **+4.15 ns** |
-| **Total Power (est.)** | **8.3 mW** (std cell logic; SRAM macro power excluded) |
-| **DRC Violations** | **0** |
-| **Antenna Violations** | **0** |
-| **LVS** | **Clean** |
-| **Timing Corner** | tt / 1.80V / 25C |
-
-### 4.2 Layout Visualizations
-
-<p align="center">
-  <img src="physical_design/final_all.webp" width="400" alt="Final Layout - All Layers"/>
-  <img src="physical_design/final_placement.webp" width="400" alt="Standard Cell Placement"/>
-</p>
-<p align="center"><em>Left: Final routed layout (all layers). Right: Standard cell placement with SRAM macros.</em></p>
-
-<p align="center">
-  <img src="physical_design/final_routing.webp" width="400" alt="Routing"/>
-  <img src="physical_design/final_clocks.webp" width="400" alt="Clock Tree"/>
-</p>
-<p align="center"><em>Left: Metal routing overview (li1 through met4). Right: Clock tree synthesis (CTS) at 50 MHz.</em></p>
-
-### 4.3 Signoff Reports
-
-<p align="center">
-  <img src="physical_design/final_ir_drop.webp" width="270" alt="IR Drop"/>
-  <img src="physical_design/final_congestion.webp" width="270" alt="Congestion"/>
-  <img src="physical_design/final_worst_path.webp" width="270" alt="Worst Timing Path"/>
-</p>
-<p align="center"><em>Left to right: IR drop analysis (below 5% VDD), routing congestion heatmap (no overflow), worst setup timing path (WNS = +4.15 ns).</em></p>
-
-### 4.4 3D Silicon Visualization
-
-The GDSII was rendered in 3D using **GDS3D** to visualize the five-layer BEOL metal stack:
-
-<p align="center">
-  <img src="physical_design/3d_soc_routing_closeup.png" width="800" alt="3D Metal Stack Closeup"/>
-</p>
-<p align="center"><em>3D view of the SoC metal routing — blue=met1, green=met2, yellow=met3, red=met4, cyan=met5 (power grid).</em></p>
-
-<p align="center">
-  <img src="physical_design/3d_sram_macro.png" width="400" alt="3D SRAM Macro"/>
-  <img src="physical_design/3d_sram_topdown.png" width="400" alt="SRAM Top-Down"/>
-</p>
-<p align="center"><em>Left: 3D view of SRAM macro with routing. Right: SRAM macro top-down view.</em></p>
-
----
-
-## 5. Repository Structure
-
-```
-secverirl/
-|-- rtl/                          # SystemVerilog RTL source (~2,700 LOC)
-|   |-- core/                     # RV32I CPU core (1,239 LOC)
-|   |   |-- rv32i_core.sv         #   Top-level FSM + RVFI (377 LOC)
-|   |   |-- rv32i_alu.sv          #   Arithmetic Logic Unit (95 LOC)
-|   |   |-- rv32i_decoder.sv      #   Instruction decoder (238 LOC)
-|   |   |-- rv32i_lsu.sv          #   Load-Store Unit (164 LOC)
-|   |   |-- rv32i_control.sv      #   Control + CSR + traps (314 LOC)
-|   |   +-- rv32i_regfile.sv      #   Register file (51 LOC)
-|   |-- security/                 # Hardware security modules
-|   |   |-- pmp_unit.sv           #   PMP: 4 regions, NAPOT/NA4/TOR (160 LOC)
-|   |   +-- security_monitor.sv   #   6-alert threat detector (165 LOC)
-|   |-- bus/
-|   |   +-- axi_lite_interconnect.sv  # AXI4-Lite interconnect (155 LOC)
-|   |-- peripherals/
-|   |   |-- axi_lite_sram.sv      #   8KB SRAM controller (166 LOC)
-|   |   |-- axi_lite_uart.sv      #   UART with loopback (190 LOC)
-|   |   +-- axi_lite_gpio.sv      #   32-bit GPIO (83 LOC)
-|   |-- pkg/
-|   |   +-- secverirl_pkg.sv      #   Type definitions (176 LOC)
-|   +-- top/
-|       +-- secverirl_soc_top.sv  #   SoC top-level (342 LOC)
-|
-|-- ai_engine/                    # AI verification engine
-|   |-- agent/
-|   |   +-- secverirl_agent.py    #   PPO agent (Gymnasium + SB3)
-|   |-- feedback/
-|   |   +-- __init__.py
-|   +-- llm_debugger.py           #   Gemini 1.5 Pro gap analyzer
-|
-|-- verification/                 # Verification environment
-|   |-- cocotb_env/
-|   |   +-- tb_top.py             #   cocotb testbench (1,031 LOC)
-|   |-- formal/
-|   |   +-- security.sby          #   SymbiYosys BMC (depth 30)
-|   +-- Makefile                  #   Verilator simulation driver
-|
-|-- physical_design/              # ASIC implementation artifacts
-|   |-- secverirl_soc_top.v       #   Synthesizable Verilog netlist
-|   |-- constraint.sdc            #   Timing constraints (50 MHz)
-|   |-- final_*.webp              #   OpenROAD layout images
-|   |-- 3d_*.png                  #   GDS3D 3D visualizations
-|   +-- video.mp4                 #   3D flythrough video
-|
-|-- config/                       # Configuration files
-|   |-- project_config.yaml
-|   +-- dut_profiles/
-|       |-- rv32i_basic.yaml
-|       +-- ibex.yaml
-|
-|-- scripts/                      # Automation scripts
-|   |-- run_secverirl.py          #   Main runner
-|   |-- run_synthesis.py          #   Synthesis automation
-|   +-- analyze_coverage.py       #   Coverage analysis
-|
-|-- results/                      # Training & simulation results
-|   |-- coverage_result.json      #   Final coverage report
-|   |-- coverage_history.json     #   Coverage over 1,800 episodes
-|   +-- rl_model.zip              #   Trained PPO model (seed 42)
-|
-+-- requirements.txt              # Python dependencies
+```bash
+export PDK_ROOT=/path/to/pdks          # contains sky130A (volare / open_pdks)
+cd physical_design && ./run_pd.sh       # sv2v → yosys → openroad
 ```
 
 ---
 
-## 6. Getting Started
+## 6. Repository Structure
+
+```
+rl-driven-security-verification-riscv-soc/
+├── rtl/
+│   ├── pkg/            secverirl_pkg.sv (memory map, CSR and PMP types)
+│   ├── core/           rv32i_core, decoder, ALU, register file, LSU, control/CSR
+│   ├── security/       pmp_unit.sv, security_monitor.sv
+│   ├── bus/            AXI4-Lite interconnect
+│   ├── peripherals/    SRAM, UART, GPIO
+│   └── top/            secverirl_soc_top.sv
+├── verification/
+│   ├── cocotb_env/     tb_top.py (generator, directed tests), sim_server.py (server, oracles, coverage),
+│   │                   monitor_trace.py
+│   ├── formal/         formal property files
+│   ├── cadence/        Cadence Incisive testbench and scripts
+│   └── Makefile
+├── ai_engine/          PPO environment and agent (secverirl_agent.py), formal feedback
+├── experiments/        simclient.py, campaign.py (coverage + mutation), make_mutants.py, bench_speed.py
+├── scripts/            train_agent.py, run_secverirl.py, analyze_coverage.py, run_synthesis.py
+├── results/
+│   ├── oracle_closure_study/  campaign logs, mutation results, tables, plotting scripts
+│   └── training/              PPO / A2C live training logs
+├── physical_design/    run_pd.sh, synth.ys, flow.tcl, rpt.tcl, constraints, OpenRAM SRAM wrapper,
+│                       flow log and routed DEF
+├── config/             project and DUT profiles
+└── requirements.txt
+```
+
+---
+
+## 7. Getting Started
 
 ### Prerequisites
 
-- Python 3.9+
-- [Verilator](https://verilator.org/) (for RTL simulation)
-- [cocotb](https://www.cocotb.org/) (Python testbench framework)
-- [Stable-Baselines3](https://stable-baselines3.readthedocs.io/) (PPO agent)
+- Python ≥ 3.10, Verilator ≥ 5.0, GNU Make
+- For physical design: sv2v, Yosys, OpenROAD and the sky130 PDK with `sky130_fd_sc_hd` and `sky130_sram_macros`
 
 ### Installation
 
 ```bash
-git clone https://github.com/yourusername/secverirl.git
-cd secverirl
+git clone https://github.com/anujgite10-10/rl-driven-security-verification-riscv-soc.git
+cd rl-driven-security-verification-riscv-soc
 pip install -r requirements.txt
 ```
 
-### Run Verification
+### Run verification
 
 ```bash
-# Run the full cocotb testbench
+# directed cocotb testbench
 make -f verification/Makefile SIM=verilator
 
-# Train the PPO agent
-python ai_engine/agent/secverirl_agent.py --mode train --timesteps 10000
+# coverage campaigns: strategy:seed_block:run_seed
+python experiments/campaign.py coverage --port 6401 --configs ppo:0:0,ucb:0:0,random:0:0 --budget 1000
 
-# Run LLM gap analysis (requires Gemini API key)
-python ai_engine/llm_debugger.py --coverage results/coverage_result.json
+# mutation campaign
+python experiments/make_mutants.py
+python experiments/campaign.py mutation --port 6501 --mutants M01_tor_hi_incl,M12_trap_stays --budget 200 \
+       --ppo-model <EXP_OUT>/ppo_model_ppo_s0_r0.zip
+
+# speed benchmark and result tables
+python experiments/bench_speed.py 4
+python results/oracle_closure_study/make_plots.py results/oracle_closure_study ./plots
 ```
 
-### Run Physical Design (requires OpenROAD)
-
-```bash
-# In the OpenROAD-flow-scripts environment:
-make DESIGN_CONFIG=flow/designs/sky130hd/secverirl_soc/config.mk
-```
+Campaign outputs go to `$EXP_OUT` (default `./exp_out`).
 
 ---
 
-## 7. Citation
-
-If you use this work in your research, please cite:
+## 8. Citation
 
 ```bibtex
 @misc{secverirl2026,
-  title   = {Reinforcement Learning-Driven Security Verification and Silicon
-             Implementation of a {RISC-V} {SoC}},
-  author  = {Anuj Gite, Vedanth Dhagay, Bhavik Somvanshi, Moksh
-             Maru, Ishaan Gawde and Prashant V Kasambe.},
-  year    = {2026}
+  title  = {Mutation-Driven Oracle Closure for Security Verification of a
+            {PMP}-Enabled {RISC-V} {SoC} with Reinforcement-Learning Test Selection},
+  author = {Anuj Gite and Vedanth Dhagay and Bhavik Somvanshi and Moksh Maru and
+            Ishaan Gawde and Prashant V. Kasambe},
+  year   = {2026}
 }
 ```
 
 ---
 
 <p align="center">
-  <strong>Built with open-source EDA tools</strong><br/>
-  OpenROAD | SkyWater 130nm PDK | Verilator | cocotb | Stable-Baselines3 | Google Gemini
+  <strong>Built with open-source tools</strong><br/>
+  Verilator · cocotb · Stable-Baselines3 · Yosys · OpenROAD · SkyWater 130 nm PDK · OpenRAM
 </p>

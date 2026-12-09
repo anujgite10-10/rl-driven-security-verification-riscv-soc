@@ -23,7 +23,7 @@ sys.path.insert(0, str(ROOT))
 from experiments.simclient import SimServer  # noqa: E402
 from ai_engine.agent.secverirl_agent import VerificationEnv  # noqa: E402
 
-OUT = Path(os.environ.get("EXP_OUT", "/home/claude/work/exp"))
+OUT = Path(os.environ.get("EXP_OUT", "exp_out"))
 OPS = ["LUI", "AUIPC", "JAL", "JALR", "BRANCH", "LOAD", "STORE", "IMM", "REG", "FENCE", "SYSTEM"]
 OPCODE_KEYS = ["55", "23", "111", "103", "99", "3", "35", "19", "51", "15", "115"]
 PMP7 = ["u_read_denied", "u_write_denied", "u_exec_denied", "m_read_in_region",

@@ -6,7 +6,7 @@ $EXP_OUT/mutants/<ID>/rtl.  The change list is also written to mutants.json.
 import json, os, pathlib, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-OUT = pathlib.Path(os.environ.get("EXP_OUT", "/home/claude/work/exp")) / "mutants"
+OUT = pathlib.Path(os.environ.get("EXP_OUT", "exp_out")) / "mutants"
 P, C, T = "security/pmp_unit.sv", "core/rv32i_control.sv", "top/secverirl_soc_top.sv"
 
 MUTANTS = {

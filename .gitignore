@@ -31,3 +31,13 @@ Thumbs.db
 
 # Large media files
 physical_design/video.mp4
+
+# runtime outputs
+__pycache__/
+*.pyc
+results.xml
+results/current_knobs.json
+results/coverage_*.json
+results/rl_model.zip
+sim_build/
+exp_out/

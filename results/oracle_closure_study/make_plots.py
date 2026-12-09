@@ -9,8 +9,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-EXP = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/work/exp"
-OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.dirname(os.path.abspath(__file__))
+EXP = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
+OUT = sys.argv[2] if len(sys.argv) > 2 else "plots"
 FULL = 25
 GREEN_ = "#4e9a06"
 COL = {"ppo": "#4e9a06", "ucb": "#2f5d8a", "random": "#6b7280"}
@@ -105,7 +105,7 @@ def _recs(path):
 
 
 def mutation():
-    meta = json.load(open(f"{EXP}/mutants/mutants.json"))
+    meta = json.load(open(f"{EXP}/mutants.json" if os.path.exists(f"{EXP}/mutants.json") else f"{EXP}/mutants/mutants.json"))
     muts = sorted(meta)
     strat = ["random", "ucb", "ppo"]
     v1 = _recs(f"{EXP}/mutation_results_v1.jsonl")
@@ -315,6 +315,7 @@ def first_hit_heat(runs):
 
 
 if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
     runs = load_cov()
     print(len(runs), "finished coverage runs")
     coverage(runs)
