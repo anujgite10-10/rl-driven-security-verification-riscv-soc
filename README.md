@@ -48,6 +48,66 @@ The SoC is taken from RTL through the complete ASIC flow using **OpenROAD** targ
 
 ---
 
+## 🆕 Oracle-Closure Study (December 2026)
+
+This release adds **mutation-driven oracle closure**: RL test selection, six cycle-level security oracles derived from the RISC-V privileged spec, and mutation analysis that tells us which stimulus or check is missing, so we can add it and re-run the campaign. The paper is in [`paper/`](paper/) ([PDF](paper/main.pdf)).
+
+![framework](docs/oracle_closure/fig_framework.png)
+
+### Headline results
+
+| Result | Value |
+|---|---|
+| New security defects found and fixed | **4** (monitor alerts 0x02 / 0x04, PMP lock not enforced, fetch required R) |
+| Mutation score, 16 non-equivalent security mutants | **75% → 100%** after one closure round |
+| False alarms on the corrected design | **0** in 3,600 control programs |
+| Programs to close the 25-bin security coverage model (knob-only) | **PPO 73** · UCB1 106 · Random 246 (p = 0.016) |
+| Simulation cost per test | **0.29 s** vs 18.9 s original flow (**64×**) |
+| SKY130 implementation (OpenROAD, 4 × OpenRAM 2 KiB) | 1.5 × 1.5 mm, 16.5 k cells, reg-to-reg **+1.60 ns @ 50 MHz**, 24.4 mW |
+
+### Defects fixed in this release
+
+| ID | File | Defect | Found by |
+|---|---|---|---|
+| D1 | `rtl/security/security_monitor.sv` | Alert 0x02 compared the registered privilege with the same-cycle `trap_taken`, so every legal trap from U mode raised a false "privilege escalation" | privilege-transition oracle |
+| D2 | `rtl/top/secverirl_soc_top.sv` | The monitor's illegal-instruction input was wired to `rvfi_trap`, so every U-mode trap raised 0x04; new core output `illegal_o` | directed trace |
+| D3 | `rtl/core/rv32i_control.sv` | Locked PMP entries were still writable from M mode (`pmpcfg0` / `pmpaddr`, incl. TOR neighbour) | PMP-lock oracle |
+| D4 | `rtl/top/secverirl_soc_top.sv` | The fetch-side PMP checker also required R, so execute-only regions were unusable | golden-PMP oracle, found by the RL campaigns |
+
+### Six reference oracles (checked every cycle)
+Golden PMP model on both checkers · privilege transitions · post-trap privilege · CSR privilege · write-despite-deny on the bus · PMP lock.
+
+| Coverage closure | Learned scenario mix |
+|---|---|
+| ![coverage](docs/oracle_closure/fig_coverage.png) | ![policy](docs/oracle_closure/fig_policy.png) |
+
+| Mutation-driven closure | Annotated SKY130 layout |
+|---|---|
+| ![mutation](docs/oracle_closure/fig_mutation.png) | ![layout](docs/oracle_closure/fig_layout.png) |
+
+### Reproduce
+
+```bash
+# persistent simulation server + coverage campaign (strategy:seed_block:run_seed)
+python experiments/campaign.py coverage --port 6401 --configs ppo:0:0,random:0:0,ucb:0:0 --budget 1000
+
+# mutants and mutation campaign
+python experiments/make_mutants.py
+python experiments/campaign.py mutation --port 6501 --mutants M01_tor_hi_incl,M12_trap_stays --budget 200 \
+       --ppo-model <EXP_OUT>/ppo_model_ppo_s1_r0.zip
+
+# speed benchmark, figures and tables
+python experiments/bench_speed.py 4
+python results/oracle_closure_study/make_plots.py results/oracle_closure_study <out_dir>
+
+# physical design (Yosys + OpenROAD, SKY130 HD + OpenRAM)
+cd physical_design/openroad_sky130_fixed && yosys synth.ys && openroad -exit flow.tcl
+```
+
+New folders: [`experiments/`](experiments/) (server client, campaigns, mutants, benchmark) · [`results/oracle_closure_study/`](results/oracle_closure_study/) (all logs and tables) · [`physical_design/openroad_sky130_fixed/`](physical_design/openroad_sky130_fixed/) · [`paper/`](paper/) · `verification/cocotb_env/sim_server.py` (oracles and coverage).
+
+---
+
 ## Table of Contents
 
 - [1. Design Under Test (DUT)](#1-design-under-test-dut)
